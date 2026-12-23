@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0f1116"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html{background:#0f1116;color-scheme:dark}#arranque{position:fixed;inset:0;z-index:9999;background:#0f1116;display:flex;align-items:center;justify-content:center;transition:opacity .4s ease}#arranque img{width:min(230px,56vw);opacity:.95}#arranque.fim{opacity:0;pointer-events:none}
+  .livrolin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(230,180,34,.10);box-shadow:inset 0 0 0 1px rgba(230,180,34,.35);font-size:14px}
+  .livrolin button{min-height:34px;padding:0 12px;border-radius:10px;font-weight:800;font-size:15px;background:rgba(230,180,34,.2);color:#f1d37a}
+  .livrolin button small{font-weight:600;opacity:.75;font-size:11px;margin-left:3px}
+</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOTKILL — tabuleiro</title>
+<link rel="apple-touch-icon" href="/pedra/icon-180.png">
+<link rel="icon" type="image/png" href="/pedra/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="BOTKILL">
+<style>
+  :root{
+    --bg:#0f1116; --panel:#171a22; --line:#272c38; --ink:#e8eaf2; --dim:#8992a6;
+    --sq-l:#e8ddc8; --sq-d:#8a7a63;
+    --hl-last:rgba(226,178,60,.45); --hl-sel:rgba(88,186,214,.50);
+    --accent:#e0ac4a;
+    --a1:#C4452F; --a2:#2F8B5B; --a3:#3D74B8;
+    --sq: clamp(46px, min(10.4vh, 8.4vw), 136px);
+  }
+  @property --sq{syntax:'<length>';inherits:true;initial-value:46px}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:linear-gradient(rgba(8,9,12,.70),rgba(8,9,12,.70)) 0 0/100% 100% fixed no-repeat,var(--bg) url("/pedra/fundo.jpg") 78% center/cover fixed no-repeat;color:var(--ink);
+       font:14px/1.55 ui-sans-serif,-apple-system,"SF Pro Text",Segoe UI,sans-serif}
+
+  .wrap{display:flex;gap:30px;padding:26px;align-items:flex-start;min-height:100vh;flex-wrap:wrap}
+  body::before{content:none}
+  .topo{display:flex;align-items:center;min-height:150px;padding:18px 20px;margin:0 0 14px;border-radius:12px;overflow:hidden;
+        background:linear-gradient(90deg,rgba(8,9,12,.62) 0,rgba(8,9,12,.18) 62%,rgba(8,9,12,0) 100%),url("/pedra/fundo.jpg") 86% center/cover no-repeat}
+  .seg button{display:inline-flex;align-items:center;gap:8px}
+  .seg button.on{background:var(--accent);color:#171a22;border-color:var(--accent);font-weight:650}
+  .sw{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #8b93a3}
+  .sw-w{background:#f4f1ea} .sw-b{background:#15181f}
+  #status:empty{display:none}
+  #material{display:none}   /* o «+3» já aparece junto às peças capturadas */
+  #iniciarrow{display:none;margin-top:10px} #iniciarrow button{width:100%;font-size:18px;padding:14px;font-weight:800}
+  body.preparar #iniciarrow{display:block}
+  #elorapido{display:none;margin-top:8px;align-items:center;gap:8px}
+  #elorapido select{flex:1;min-width:0}
+  body.limpo #elorapido{display:grid}
+  body.limpo.doispessoas #elorapido > label, body.limpo.doispessoas #elo2{display:none}
+  body.limpo.doispessoas:not(.fimj):not(.preparar) #elorapido{display:none}
+  #elorapido{grid-template-columns:repeat(7,1fr);gap:6px;align-items:stretch}
+  #elorapido > label{display:none}
+  #elorapido select{grid-column:1 / 5;width:100%;min-width:0;flex:none}
+  #jogobtns{display:contents}
+  #jogobtns button{height:44px;min-height:44px;width:auto;min-width:0;padding:0;justify-content:center;border-radius:8px;white-space:nowrap}
+  #jg-w{grid-column:5} #jg-b{grid-column:6} #jg-2{grid-column:7}
+  #jg-2{display:inline-flex;gap:4px;align-items:center;justify-content:center}
+  #jg-2 i{display:block;width:14px;height:24px;border-radius:3px}
+  #jg-2 i.w{background:#f4f1ea} #jg-2 i.b{background:#15181f;border:1px solid #8b93a3}
+  #jg-2.on{box-shadow:inset 0 0 0 4px var(--accent,#e8b93c)}
+  #jogobtns #jg-2.on{background:#232838;border-color:#8b93a3}
+  #jogobtns #jg-w,#jogobtns #jg-w.on{background:#f4f1ea;border-color:#f4f1ea}
+  #jogobtns #jg-b,#jogobtns #jg-b.on{background:#15181f;border-color:#8b93a3}
+  #jogobtns #jg-w.on,#jogobtns #jg-b.on{box-shadow:inset 0 0 0 4px var(--accent,#e8b93c)}
+  #btn-opc{display:none}
+  #tcrow{display:none;margin-top:8px;align-items:center;gap:8px} #tcrow select{flex:1;min-width:0}
+  #tcrow{display:none !important}
+  #btn-tc.on{background:#c93a3a;border-color:#ff7b7b;color:#fff}
+  .panel{display:none !important}
+  body.limpo:not(.opcoes) #lines{display:none} #lines{margin-top:10px}
+  .botoes .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px}
+  #mute .ic svg{width:24px;height:24px}
+  .nav button svg,#btn-livro svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px}
+  .nav button{display:inline-flex;align-items:center;justify-content:center}
+  #revleg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 14px 0;font-size:12.5px;font-weight:700}
+  #revleg[hidden]{display:none}
+  .mv2 .qs{margin-left:3px;font-size:.8em;font-weight:800}
+  #cfgbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;width:52px;height:52px;border-radius:50%;padding:0;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;background:rgba(21,24,31,.82);border:1px solid var(--line);color:#cfd5e1;box-shadow:0 6px 18px rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  body.pronto:not(.claro) #cfgbtn,body.puzzle #cfgbtn{display:none}
+  #cfgpop{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  #cfgpop[hidden]{display:none}
+  #cfgbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .cfgbox{max-height:88vh;overflow-y:auto}
+  .cfgbox .row{margin-bottom:10px}
+  #bkltr{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-weight:900;font-size:min(9vw,52px);letter-spacing:.08em;pointer-events:none;z-index:26;opacity:0;transition:opacity .15s;text-shadow:0 0 22px currentColor,0 2px 8px rgba(0,0,0,.55)}
+  #bkclip{position:absolute;left:0;right:0;top:25%;height:50%;pointer-events:none;opacity:0;overflow:hidden;z-index:25;background:#000}
+  #bkclip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .bkspin{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 12px;text-align:center}
+  .bkq{display:grid;grid-template-columns:repeat(2,38px);grid-template-rows:repeat(2,38px);gap:3px}
+  .bkq i{display:block;border-radius:3px;background-size:cover;background-position:center;opacity:.3;filter:brightness(.55);animation:bkq 1.6s ease-in-out infinite}
+  .bkq i:nth-child(1){background-image:url(/pedra/casa-escura.jpg);--pk:1.15;animation-delay:0s}
+  .bkq i:nth-child(2){background-image:url(/pedra/casa-clara.jpg);--pk:1.35;animation-delay:.4s}
+  .bkq i:nth-child(4){background-image:url(/pedra/casa-escura.jpg);--pk:1.6;animation-delay:.8s}
+  .bkq i:nth-child(3){background-image:url(/pedra/casa-clara.jpg);--pk:1.9;animation-delay:1.2s}
+  @keyframes bkq{0%,34%,100%{opacity:.3;filter:brightness(.55);box-shadow:none}10%{opacity:1;filter:brightness(var(--pk));box-shadow:0 0 calc(var(--pk)*9px) rgba(242,194,48,.85)}}
+  .cfgbox .bkrow label{color:#ff3b30;font-size:17px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+  .cfgbox .bkrow select{font-size:16px;font-weight:700;border-color:#ff3b30}
+  body.limpo #reanrow{display:none} #reanrow{margin-top:10px}
+  #tcpop{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  #tcpop[hidden],#seedpop[hidden],#fenpop[hidden]{display:none}
+  #fenpop{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  #fentxt{width:100%;box-sizing:border-box;background:#0f1218;color:#f4f1ea;border:1px solid var(--line);border-radius:12px;padding:12px;font:16px/1.35 ui-monospace,Menlo,monospace;resize:none}
+  #fenmsg{min-height:20px;margin-top:6px;font-size:13px;color:#ff8a8a}
+  #seedpop{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  #seedlista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #seedlista button{min-height:56px;padding:8px 10px;font-size:16px;font-weight:700;text-align:center;line-height:1.2}
+  #seedlista button.largo{grid-column:1 / 3}
+  .tcbox{width:100%;max-width:520px;background:#15181f;border-top:2px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+  .tch{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;margin-bottom:8px}
+  .tch button{padding:2px 12px;font-size:16px;min-height:0}
+  .tcg{margin:10px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .tcl{display:flex;flex-wrap:wrap;gap:8px}
+  .tcl button{flex:1 1 22%;min-width:74px;padding:14px 6px;font-size:20px;font-weight:800;min-height:54px}
+  .tcl button.sel{background:#c93a3a;border-color:#ff7b7b;color:#fff}
+  .clk{display:none;position:relative;z-index:5;align-items:center;justify-content:space-between;padding:5px 12px;background:#15181f;color:#f4f1ea;font-variant-numeric:tabular-nums}
+  body.relogio .clk{display:flex}
+  .clk .nm{font-size:13px;color:#aeb6c4}
+  .clk .nm .mv{color:#5fd38a;font-weight:800;font-size:15px}
+  .clk .t{font-size:28px;font-weight:800;letter-spacing:.02em;padding:1px 10px;border-radius:6px;min-width:96px;text-align:right}
+  .clk.on .t{background:#f4f1ea;color:#15181f}
+  .clk.low .t,.clk.on.low .t{background:#c93a3a;color:#fff}
+  #clk-top{border-radius:8px 8px 0 0} #clk-bot{border-radius:0 0 8px 8px;margin-bottom:6px}
+  #btn-recuar{position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+  #btn-recuar::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--accent,#e8b93c)}
+  #btn-recuar.premido::after{width:100%;transition:width 3s linear}
+  .botoes{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+  .botoes > button{flex:1 1 0;min-width:0;padding:6px 0;display:flex;align-items:center;justify-content:center}
+  .botoes .ic{display:inline;font-size:21px;line-height:1}
+  .botoes .tx{display:none}
+  .botoes > .tag{flex:1 0 100%}
+  body.limpo #btn-opc .ic{display:none}
+  body.limpo #btn-opc .tx{display:inline;font-size:13px}
+  body.limpo.pronto #btn-opc{display:none}
+  body.limpo.fimj #btn-opc{display:inline-block}
+  body.limpo .panel{display:none} body.limpo.opcoes .panel{display:block}
+  body.limpo #jogobtns.emcurso{display:none}
+  .analisar{display:none;margin-top:12px;padding:14px;border-radius:12px;background:#15181f;border:1px solid var(--line);text-align:center}
+  body.fimj .analisar{display:block}
+  .analisar .aq{font-size:17px;font-weight:650;margin-bottom:10px}
+  @keyframes pulsa{0%,100%{opacity:.72}50%{opacity:1}}
+  .sq.em-xeque::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,40,40,.88) 0,rgba(255,40,40,.58) 55%,rgba(255,40,40,0) 76%);z-index:1;pointer-events:none;animation:pulsa 1.3s ease-in-out infinite}
+  .sq.em-xeque > .pc{filter:drop-shadow(0 0 7px rgba(255,50,50,.95))}
+  .capt{margin-top:8px;display:flex;flex-direction:column;gap:3px;min-height:46px}
+  .capt .cl{display:flex;align-items:center;gap:6px;min-height:21px}
+  .capt .nm{font-size:11px;color:var(--dim);width:58px;flex:none}
+  .capt img{height:20px;width:20px;object-fit:contain;margin-right:-7px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+  .capt .mv{margin-left:12px;font-size:13px;font-weight:700;color:var(--accent)}
+  .revisao{margin-top:12px;font-size:14px}
+  .revisao .res{background:#15181f;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .revisao table{width:100%;border-collapse:collapse} .revisao td,.revisao th{padding:4px 6px;text-align:center;font-weight:600}
+  .revisao th{color:var(--dim);font-size:12px} .revisao td:first-child{text-align:left}
+  .revisao .lista{display:grid;grid-template-columns:2.4rem 1fr 1fr;gap:4px 8px;align-items:center}
+  .cl-liv{color:#b5835a}.cl-mel{color:#3fe0d0}.cl-ex{color:#6fa8ff}.cl-bst{color:#8fd16a}.cl-ot{color:#b6dc8f}.cl-bom{color:#b8c0cc}.cl-imp{color:#f2cf4a}.cl-er{color:#f08a3c}.cl-ms{color:#ff7d6e}.cl-ga{color:#e8433f}
+  .revisao .lm{padding:3px 8px;border-radius:8px;background:#1b1f2a;font-weight:650} .revisao .lm small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+  .bwrap{display:flex;gap:6px;align-items:stretch}
+  #evalbar{width:12px;flex:none;border-radius:6px;background:#15181f;border:1px solid var(--line);position:relative;overflow:hidden}
+  #evalw{position:absolute;left:0;right:0;bottom:0;height:50%;background:#f4f1ea;transition:height .35s}
+  #evalbar.inv #evalw{bottom:auto;top:0}
+  body.limpo #evalbar,body.limpo #evaltxt{display:none}
+  body.limpo:not(.navok) #nav{display:none}
+  .lances{margin-top:8px;display:grid;grid-template-columns:2.4rem 1fr 1fr;gap:2px 6px;font-size:15px;max-height:30vh;overflow:auto;background:#15181f;border:1px solid var(--line);border-radius:12px;padding:6px}
+  .lances:empty{display:none}
+  body.limpo:not(.fimj):not(.lvr) #lanceswrap, body.limpo.lfech #lanceswrap{display:none}
+  #lanceshead{display:none;justify-content:space-between;align-items:center;margin-top:8px;color:var(--dim);font-size:13px;font-weight:600}
+  body.limpo #lanceshead{display:flex}
+  #lanceshead button{padding:2px 12px;font-size:16px;line-height:1.2}
+  #lanceswrap .lances{margin-top:4px}
+  body:not(.limpo) #lanceswrap .lances{max-height:262px}   /* 8 jogadas visíveis; as outras com scroll, sempre na última */
+  #btn-livro{display:none;font-size:18px;line-height:1}
+  body.limpo #btn-livro{display:inline-block}
+  body.limpo.lvr #btn-livro{background:var(--accent);color:#171a22}
+  .lances .nn{color:var(--dim);text-align:right;padding:3px 4px;cursor:pointer;border-radius:6px;font-weight:600}
+  .lances .nn:active{background:#262b38}
+  .lances .mv2{padding:3px 8px;border-radius:6px;cursor:pointer;font-weight:650}
+  .lances .mv2.cur{background:#2d4f8f;color:#fff}
+  #names{position:absolute;left:0;right:0;top:-40px;bottom:0;z-index:60;background:#0f1218;border-radius:6px;overflow:hidden}
+  #names[hidden]{display:none}
+  #nm-bar{height:40px;display:flex;align-items:center;gap:12px;padding:0 10px;color:#f4f1ea;font-weight:700;font-size:17px}
+  #nm-bar .sp{flex:1} #nm-prog{position:absolute;left:0;top:0;height:4px;background:var(--accent);width:100%}
+  #nm-grid{display:grid;grid-template-columns:repeat(8,var(--sq));grid-template-rows:repeat(8,var(--sq))}
+  #nm-grid .sq{cursor:pointer}
+  body.treino #evalbar{visibility:hidden}
+  body.treino .wrap > div > :not(.topo):not(.bwrap), body.treino .panel{display:none !important}
+  #names{left:-22px !important;bottom:-28px !important}
+  #nm-grid{margin-left:22px}
+  #nm-ranks{position:absolute;left:0;top:40px;width:22px}
+  #nm-ranks div{height:var(--sq);display:flex;align-items:center;justify-content:center;color:#f4f1ea;font-weight:800;font-size:calc(var(--sq)*.34)}
+  #nm-files{position:absolute;left:22px;right:0;bottom:0;height:28px;display:grid;grid-template-columns:repeat(8,var(--sq))}
+  #nm-files div{display:flex;align-items:center;justify-content:center;color:#f4f1ea;font-weight:800;font-size:calc(var(--sq)*.34)}
+  #nm-alvo{left:22px !important}
+  #names.dificil{left:0 !important;bottom:0 !important}
+  #names.dificil #nm-grid{margin-left:0}
+  #names.dificil #nm-ranks,#names.dificil #nm-files,#names.dificil .coord{display:none !important}
+  #names.dificil #nm-alvo{left:0 !important}
+  #nm-grid .coord{font-size:calc(var(--sq)*.34);font-weight:800;color:#fff;opacity:1;text-shadow:0 0 3px #000,0 1px 4px #000,0 0 8px #000}
+  #nm-grid .coord.r{left:calc(var(--sq)*.06);top:calc(var(--sq)*.03)} #nm-grid .coord.f{right:calc(var(--sq)*.07);bottom:calc(var(--sq)*.03)}
+  #nm-grid .sq.ok{background:#2ecc71 !important} #nm-grid .sq.ko{background:#e5484d !important}
+  #nm-alvo{position:absolute;left:0;right:0;top:calc(40px + var(--sq)*3);height:calc(var(--sq)*2);display:flex;align-items:center;justify-content:center;font-size:calc(var(--sq)*1.7);font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85),0 0 3px #000;pointer-events:none;opacity:0}
+  #nm-alvo.mostra{animation:nmfade 1s ease-out forwards}
+  @keyframes nmfade{0%{opacity:1;transform:scale(1)}60%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
+  #names.resultado{position:fixed !important;left:12px !important;right:12px !important;top:12px !important;bottom:auto !important;max-height:calc(100vh - 24px);z-index:200;overflow:auto;border-radius:16px;box-shadow:0 0 0 100vmax rgba(8,9,12,.92)}
+  #names.resultado #nm-res{position:relative;inset:auto;overflow:visible;padding:26px 18px 30px}
+  #nm-res{position:absolute;inset:0;overflow:auto;padding:14px;color:#f4f1ea;background:#0f1218;text-align:center}
+  #nm-res .big{font-size:56px;font-weight:800;line-height:1.1} #nm-res .l{margin:4px 0;font-size:16px}
+  #nm-res svg{width:100%;height:auto;margin-top:8px;background:#15181f;border-radius:10px}
+  #nm-res .tend{font-weight:700;margin-top:6px}
+  .nav{margin-top:6px;gap:6px;flex-wrap:wrap} .nav button{min-width:44px;padding:4px 10px}
+  #btn-desisto{border-color:#c93a3a;color:#ff8a8a}
+  .logo{display:block;width:min(230px,56vw);height:auto;margin:0;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+  h1{font-size:15px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 2px;color:var(--accent)}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:18px}
+
+  .boardbox{position:relative;display:inline-block;transition:filter .3s}
+
+  /* Volume belongs to the pieces, not to the grid. A tilted board distorts the
+     far squares and gives the pieces no depth at all — the flat board with
+     modelled pieces is both prettier and easier to read. */
+  .sh{display:none;position:absolute;left:17%;top:62%;width:66%;height:20%;
+      border-radius:50%;pointer-events:none;z-index:1;
+      background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.40),rgba(0,0,0,0) 70%)}
+  .relevo .sh{display:block}
+  .relevo .sq svg.pc{filter:drop-shadow(1px 2px 1.5px rgba(0,0,0,.35))}
+
+  /* ---- materiais, gerados e nao descarregados ---- */
+  .mat-madeira .sq.l{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 800 800%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3Cfilter id=%22g%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.16 0.006%22 numOctaves=%223%22 seed=%2221%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%222.4 0 0 0 -0.7 2.4 0 0 0 -0.7 2.4 0 0 0 -0.7 0 0 0 0 1%22/%3E%3CfeComponentTransfer%3E%3CfeFuncR type=%22table%22 tableValues=%220.949 0.902 0.824 0.922 0.769%22/%3E%3CfeFuncG type=%22table%22 tableValues=%220.851 0.784 0.675 0.816 0.612%22/%3E%3CfeFuncB type=%22table%22 tableValues=%220.635 0.541 0.431 0.596 0.369%22/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id=%22r%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22turbulence%22 baseFrequency=%220.012 0.0015%22 numOctaves=%222%22 seed=%2226%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.25 0 0 0 0 0.14 0 0 0 0 0.05 1.2 0 0 0 -0.35%22/%3E%3C/filter%3E%3C/defs%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23g)%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23r)%22 opacity=%220.3%22/%3E%3C/svg%3E") var(--bx,0%) var(--by,0%)/800% 800%}
+  .mat-madeira .sq.d{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 800 800%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3Cfilter id=%22g%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.16 0.006%22 numOctaves=%223%22 seed=%229%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%222.4 0 0 0 -0.7 2.4 0 0 0 -0.7 2.4 0 0 0 -0.7 0 0 0 0 1%22/%3E%3CfeComponentTransfer%3E%3CfeFuncR type=%22table%22 tableValues=%220.49 0.408 0.306 0.451 0.247%22/%3E%3CfeFuncG type=%22table%22 tableValues=%220.267 0.212 0.149 0.239 0.125%22/%3E%3CfeFuncB type=%22table%22 tableValues=%220.129 0.094 0.059 0.11 0.035%22/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id=%22r%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22turbulence%22 baseFrequency=%220.012 0.0015%22 numOctaves=%222%22 seed=%2214%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.25 0 0 0 0 0.14 0 0 0 0 0.05 1.2 0 0 0 -0.35%22/%3E%3C/filter%3E%3C/defs%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23g)%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23r)%22 opacity=%220.35%22/%3E%3C/svg%3E") var(--bx,0%) var(--by,0%)/800% 800%}
+  .mat-marmore .sq.l,.mat-marmore .sq.d{background:url('/pedra/marmore-tabuleiro.jpg') var(--bx,0%) var(--by,0%)/800% 800%}
+  body:not(.relevo) .mat-marmore .w path{fill:#f7f8fa;stroke:#1b2029}
+  body:not(.relevo) .mat-marmore .b path{fill:#232a34;stroke:#cfd6df}
+  body:not(.relevo) .mat-madeira .w path{fill:#f6ecd8;stroke:#2a2118}
+  body:not(.relevo) .mat-madeira .b path{fill:#241a12;stroke:#e6d7bb}
+  /* classic: mármore branco e preto com veios (SVG gerado, uma imagem por cor; cada casa mostra a sua fatia do tabuleiro) */
+  .mat-classic .sq.l{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 800 800%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3Cfilter id=%22c%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.0025 0.004%22 numOctaves=%223%22 seed=%2214%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.7 0 0 0 0 0.68 0 0 0 0 0.64 1.4 0 0 0 -0.4%22/%3E%3C/filter%3E%3Cfilter id=%22v%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22turbulence%22 baseFrequency=%220.0032 0.0055%22 numOctaves=%224%22 seed=%2217%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.52 0 0 0 0 0.53 0 0 0 0 0.58 1 0 0 0 0%22/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=%22table%22 tableValues=%220 0 0 0 0 0 0 0 0.1 0.55 1 0.55 0.1 0 0 0 0 0 0 0 0 0 0 0%22/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation=%222.2%22/%3E%3C/filter%3E%3C/defs%3E%3Crect width=%22800%22 height=%22800%22 fill=%22%23f3efe7%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23c)%22 opacity=%220.3%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23v)%22 opacity=%220.55%22/%3E%3C/svg%3E") var(--bx,0%) var(--by,0%)/800% 800%}
+  .mat-classic .sq.d{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 800 800%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3Cfilter id=%22c%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.0025 0.004%22 numOctaves=%223%22 seed=%228%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.07 1.4 0 0 0 -0.4%22/%3E%3C/filter%3E%3Cfilter id=%22v%22 x=%220%22 y=%220%22 width=%22100%25%22 height=%22100%25%22%3E%3CfeTurbulence type=%22turbulence%22 baseFrequency=%220.0032 0.0055%22 numOctaves=%224%22 seed=%2211%22/%3E%3CfeColorMatrix type=%22matrix%22 values=%220 0 0 0 0.74 0 0 0 0 0.74 0 0 0 0 0.78 1 0 0 0 0%22/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=%22table%22 tableValues=%220 0 0 0 0 0 0 0 0.1 0.55 1 0.55 0.1 0 0 0 0 0 0 0 0 0 0 0%22/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation=%222.2%22/%3E%3C/filter%3E%3C/defs%3E%3Crect width=%22800%22 height=%22800%22 fill=%22%232a2a2e%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23c)%22 opacity=%220.45%22/%3E%3Crect width=%22800%22 height=%22800%22 filter=%22url(%23v)%22 opacity=%220.32%22/%3E%3C/svg%3E") var(--bx,0%) var(--by,0%)/800% 800%}
+  body:not(.relevo) .mat-classic .w path{fill:#f7f6f2;stroke:#15161a}
+  body:not(.relevo) .mat-classic .b path{fill:#0b0b0d;stroke:#e4e3de}
+  .lisa-verde{--sq-l:#eeeed2;--sq-d:#769656}
+  .lisa-verde .sq .coord{opacity:.85}
+  .matsw{display:inline-flex;flex:none;border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,.25);margin-right:2px}
+  .matsw i{display:block;width:14px;height:22px}
+  .mat-pedra .sq.l{background:url('/pedra/casa-clara.jpg') center/cover}
+  .mat-pedra .sq.d{background:url('/pedra/casa-escura.jpg') center/cover}
+  /* **Cada peça no seu tamanho, e todas assentes na mesma linha.**
+     As alturas não são escolhidas: são medidas na imagem de onde as peças
+     foram recortadas, em unidades de casa — é por isso que o rei continua a
+     ser o mais alto e o peão o mais baixo, como num jogo a sério. Uma altura
+     igual para todas achatava o rei e inchava o peão, e o tabuleiro deixava
+     de se ler de relance.
+     A base fica onde a base estava na imagem, para as peças de uma fila se
+     alinharem umas com as outras em vez de flutuarem cada uma à sua maneira. */
+  .sq img.pc{position:absolute;left:50%;transform:translateX(-50%);
+             width:auto;pointer-events:none;
+             filter:drop-shadow(2px 4px 3px rgba(0,0,0,.45))}
+  .pc-wK{height:99.2%;bottom:6.7%}   .pc-bK{height:98.3%;bottom:7.3%}
+  .pc-wQ{height:87.3%;bottom:9.4%}  .pc-bQ{height:94.4%;bottom:6.6%}
+  .pc-wR{height:85.8%;bottom:6.7%}   .pc-bR{height:87.3%;bottom:6.6%}
+  .pc-wB{height:92.8%;bottom:6.7%}   .pc-bB{height:92.8%;bottom:6.7%}
+  .pc-wN{height:91.2%;bottom:6.4%}   .pc-bN{height:91.2%;bottom:6.4%}
+  .pc-wP{height:83.4%;bottom:7.1%}  .pc-bP{height:86.6%;bottom:6.7%}
+  #arrows{position:absolute;inset:0;pointer-events:none;z-index:6}
+  /* ---- vida: fim de jogo e reacções ---- */
+  @keyframes tomba{0%{transform:rotate(0)}12%{transform:rotate(-9deg)}100%{transform:rotate(88deg) translate(-8%,16%)}}
+  .sq.rei-xeque > .pc{transform-origin:50% 92%;animation:tomba 1.3s .5s cubic-bezier(.5,0,.85,1) forwards}
+  @keyframes salta{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-24%) rotate(-7deg)}65%{transform:translateY(-4%) rotate(6deg)}}
+  #board.festa-w .pc.w,#board.festa-w img[class*="pc-w"],#board.festa-b .pc.b,#board.festa-b img[class*="pc-b"]{animation:salta .75s ease-in-out 3;animation-delay:var(--d,0s)}
+  #board.festa-w .pc.b,#board.festa-w img[class*="pc-b"],#board.festa-b .pc.w,#board.festa-b img[class*="pc-w"]{opacity:.5;filter:grayscale(.7)}
+  #board.festa-w .sq.rei-xeque > .pc,#board.festa-b .sq.rei-xeque > .pc{opacity:1;filter:none}
+  #confete{position:fixed;inset:0;pointer-events:none;z-index:50}
+  #fimjogo .q{font-style:italic;margin-top:8px;font-size:min(3.8vw,17px);opacity:.95}
+  #confirma,#escolhacor{position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:70;text-align:center;padding:18px 14px;border-radius:14px;background:#15181f;color:#f4f1ea;border:2px solid #f4f1ea;box-shadow:0 10px 40px rgba(0,0,0,.65)}
+  #confirma[hidden],#escolhacor[hidden]{display:none}
+  #confirma .q,#escolhacor .q{font-size:min(5vw,22px);font-weight:700;margin-bottom:14px}
+  #confirma .b,#escolhacor .b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  #confirma button,#escolhacor button{min-width:42%;padding:12px 10px;font-size:min(4.4vw,18px)}
+  #balao{position:relative;margin:8px 0 0 0;padding:9px 14px;border-radius:14px;background:#2b3145;color:#f1ece0;font-size:15px;
+         max-width:max-content;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .25s,transform .25s}
+  #balao.on{opacity:1;transform:none}
+  #balao::before{content:'';position:absolute;left:18px;top:-7px;width:14px;height:14px;background:inherit;transform:rotate(45deg);border-radius:3px}
+
+  .sq.rei-xeque::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,40,40,.85) 0,rgba(255,40,40,.55) 55%,rgba(255,40,40,0) 75%);z-index:1;pointer-events:none}
+  #fimjogo{position:absolute;left:0;right:0;top:0;z-index:9;text-align:center;padding:10px 12px;
+           box-shadow:0 8px 40px rgba(0,0,0,.6);cursor:pointer;line-height:1.15}
+  #fimjogo .g{font-size:min(6vw,40px);font-weight:800;letter-spacing:.02em}
+  #fimjogo .m{font-size:min(3.6vw,19px);margin-top:6px;opacity:.9}
+  #fimjogo.fb{background:#f4f1ea;color:#15181f;border-top:6px solid #15181f;border-bottom:6px solid #15181f}
+  #fimjogo.fp{background:#15181f;color:#f4f1ea;border-top:6px solid #f4f1ea;border-bottom:6px solid #f4f1ea}
+  #fimjogo.fe{background:#7a7f8c;color:#fff;border-top:6px solid #fff;border-bottom:6px solid #fff}
+  #fimjogo .v{display:inline-block;margin-top:8px;padding:3px 14px;border-radius:20px;font-weight:700;font-size:min(4vw,22px)}
+  #fimjogo .v.ganhou{background:#1e9e5a;color:#fff} #fimjogo .v.perdeu{background:#c93a3a;color:#fff}
+  #board{display:grid;grid-template-columns:repeat(8,var(--sq));
+         grid-template-rows:repeat(8,var(--sq));
+         border-radius:6px;overflow:hidden;user-select:none;
+         box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  .nota{color:var(--dim);font-size:12px;margin:-4px 0 8px 0;max-width:34ch}
+  .sq{position:relative;cursor:pointer}
+  .sq.l{background:var(--sq-l)} .sq.d{background:var(--sq-d)}
+  /* highlights are a tint over the square, not a border — a ring read as a
+     stray dark bar at the square edge */
+  .sq.last::before,.sq.sel::before{content:'';position:absolute;inset:0}
+  .sq.last::before{background:var(--hl-last)}
+  .sq.sel::before{background:var(--hl-sel)}
+  .sq.can{box-shadow:inset 0 0 0 100px rgba(255,238,190,.30)}
+  .sq.can:hover{box-shadow:inset 0 0 0 100px rgba(255,238,190,.52)}
+  .sq svg.pc{position:absolute;inset:5.5%;width:89%;height:89%;
+             filter:drop-shadow(0 2px 2px rgba(0,0,0,.30));pointer-events:none;z-index:2}
+  .sq svg.pc.moving, .relevo .sq svg.pc.moving{z-index:5;filter:none !important;will-change:transform}   /* 26/11: no iOS o filter:drop-shadow numa peça em movimento deixava um rectângulo de sombra para trás */
+  body:not(.relevo) .w path{fill:#fbfaf7;stroke:#1a1c22;stroke-width:1.5;stroke-linejoin:round}
+  body:not(.relevo) .b path{fill:#20222a;stroke:#e6e2d8;stroke-width:1.1;stroke-linejoin:round}
+  .dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+       width:32%;height:32%;border-radius:50%;background:rgba(24,90,70,.55);
+       box-shadow:0 0 0 2px rgba(255,255,255,.28);pointer-events:none;z-index:3}
+  .sq.cap .dot{width:92%;height:92%;background:none;
+               box-shadow:inset 0 0 0 7px rgba(190,70,50,.60)}
+  .coord{position:absolute;font-size:calc(var(--sq)*.16);font-weight:700;
+         letter-spacing:.04em;z-index:4;opacity:.55}
+  .sq.l .coord{color:#8a7a63} .sq.d .coord{color:#e8ddc8}
+  .coord.f{bottom:3%;right:6%} .coord.r{top:3%;left:6%}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+         padding:18px;flex:1 1 360px;min-width:330px;max-width:520px;
+         align-self:stretch;display:flex;flex-direction:column}
+  .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:11px}
+  button{background:#232838;color:var(--ink);border:1px solid var(--line);border-radius:5px;
+         padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--accent);background:#2b3145}
+  button.primary{background:var(--accent);color:#171a22;border-color:var(--accent);font-weight:650}
+  button.primary:hover{background:#eab962}
+  select,input[type=text]{background:#0d0f14;color:var(--ink);border:1px solid var(--line);
+         border-radius:5px;padding:7px 9px;font:inherit;font-size:13px}
+  input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+  label{color:var(--dim);font-size:12px}
+  .out{background:#0d0f14;border:1px solid var(--line);border-radius:5px;padding:11px;
+       font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+       white-space:pre-wrap;color:var(--dim)}
+  .log{flex:1 1 auto;min-height:150px;overflow:auto}
+  .hr{height:1px;background:var(--line);margin:15px 0}
+  .note{color:var(--dim);font-size:11.5px}
+  /* **Pelo id, e nunca pela classe.**
+     Esta regra era `.last` e o tabuleiro também marca a última jogada com
+     `.last`: as duas casas da jogada apanhavam margem, padding e borda de um
+     painel de texto. Via-se como uma barra preta no topo da casa e como a peça
+     a encolher — a margem tirava 12 px de altura à casa, e a peça, medida em
+     percentagem, encolhia com ela. */
+  #last{margin-top:12px;padding:11px 14px;background:var(--panel);border:1px solid var(--line);
+        border-left:3px solid var(--accent);border-radius:6px;font-size:13.5px;min-height:44px;
+        transition:opacity .2s}
+  #last .cap{color:#e6a26a}
+  #last.think{opacity:.55;font-style:italic}
+  .tag{display:inline-block;background:#232838;border:1px solid var(--line);border-radius:4px;
+       padding:2px 8px;font-size:11.5px;color:var(--dim)}
+  .err{color:#e0796b}
+  .lines{display:flex;flex-direction:column;gap:1px;background:var(--line);
+         border:1px solid var(--line);border-radius:5px;overflow:hidden}
+  .ln{background:var(--panel);display:grid;grid-template-columns:2.1rem 4.6rem 4.4rem 1fr;
+      align-items:center;gap:.5rem;padding:.55rem .7rem;cursor:pointer;transition:.12s}
+  .ln:hover{background:#20263400}
+  .ln .rank{font-family:var(--f-data);font-size:.72rem;font-weight:700;text-align:center;
+            border-radius:3px;padding:.16rem 0;color:#12151c}
+  .ln .mv{font-family:var(--f-data);font-size:.95rem;font-weight:600}
+  .ln .sc{font-family:var(--f-data);font-size:.85rem;color:var(--dim);text-align:right}
+  .ln .pv{font-family:var(--f-data);font-size:.75rem;color:var(--dim);
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ln .loss{font-size:.7rem;color:var(--dim)}
+  .thinking{color:var(--dim);font-size:.85rem;font-style:italic;padding:.6rem .2rem}
+  /* sombra por cor da peça (mais lateral e mais forte): brancas ~65 % preto, pretas 100 % preto em duas camadas */
+  .sq img.pc[class*="pc-w"]{filter:drop-shadow(5px 3px 3px rgba(0,0,0,.65))}
+  .sq img.pc[class*="pc-b"]{filter:drop-shadow(5px 3px 3px rgba(0,0,0,1)) drop-shadow(2px 1px 1px rgba(0,0,0,1))}
+  .sq svg.pc.w, .relevo .sq svg.pc.w{filter:drop-shadow(3px 2px 2px rgba(0,0,0,.65))}
+  .sq svg.pc.b, .relevo .sq svg.pc.b{filter:drop-shadow(3px 2px 2px rgba(0,0,0,1)) drop-shadow(1px 1px 1px rgba(0,0,0,1))}
+  /* ---- telemóvel: o tabuleiro ocupa a largura do ecrã, tudo empilhado, sem scroll para os lados ---- */
+  @media (max-width: 760px){
+    :root{--sq: calc((100vw - 24px - 18px) / 8)}
+    body{transition:--sq 1s cubic-bezier(.3,.8,.3,1)}
+    body.limpo{--sq: calc((100vw - 24px) / 8)}
+    body.pronto{--sq: calc(100vw / 8)}
+    body.pronto .bwrap{margin-left:-12px;margin-right:-12px;gap:0}
+    body.pronto .clk{margin-left:-12px;margin-right:-12px;border-radius:0}
+    body.pronto .boardbox,body.pronto #board{border-radius:0;border-left:0;border-right:0}
+    body.pronto .wrap > div > .bwrap{position:relative;z-index:5}
+    #veu{display:block;position:fixed;inset:0;background:rgba(0,0,0,.8);opacity:0;pointer-events:none;z-index:3;transition:opacity .35s ease}
+    body.pronto:not(.entrando):not(.claro) #veu{opacity:1;pointer-events:auto;transition:opacity 1.4s ease}
+    .topo{position:relative}
+    .topo::before{content:"";position:absolute;left:calc(20px + .23 * min(230px,56vw));top:50%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:radial-gradient(circle,rgba(255,30,20,1) 0,rgba(255,30,20,.95) 14%,rgba(255,50,30,.5) 38%,rgba(255,50,30,0) 70%);mix-blend-mode:screen;z-index:2;opacity:0;pointer-events:none;transition:opacity .35s}
+    body.pronto.claro .topo::before{opacity:1;animation:luzmira 1.8s ease-in-out infinite}
+    .topo .logo{position:relative;z-index:1}
+    #playlogo{display:none;position:absolute;right:20px;top:50%;width:52px;height:52px;margin-top:-26px;z-index:2;filter:drop-shadow(0 0 8px rgba(242,194,48,.7))}
+    body.pronto.claro #playlogo{display:block;animation:luzplay 1.8s ease-in-out infinite}
+    @keyframes luzmira{0%,100%{opacity:.25}50%{opacity:1}}
+    @keyframes luzplay{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
+    html,body{overflow-x:hidden;max-width:100vw}
+    .wrap{padding:12px;gap:14px;display:block}
+    .wrap > div{min-width:0;width:100%;max-width:100%}
+    .panel,aside{min-width:0 !important;max-width:none !important;width:100%;flex:none;margin-top:14px;box-sizing:border-box}
+    .row{flex-wrap:wrap;gap:8px}
+    button,select,input{min-height:44px;font-size:16px;max-width:100%}
+    #fen{width:100%;box-sizing:border-box}
+    .lines,.log,#log,pre{max-width:100%;overflow-x:auto}
+    .ln{grid-template-columns:1.8rem 3.6rem 3.4rem 1fr}
+    .sub{font-size:13px}
+    #fimjogo .g{font-size:7.2vw}
+    #balao{position:fixed;left:12px;right:12px;bottom:14px;max-width:none;margin:0;z-index:60;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+    #balao::before{display:none}
+    .wrap > div:first-child{padding-bottom:0}
+    .boardbox{margin:0}
+  }
+
+  /* ---- análise no telemóvel: banner e tabuleiro vão de margem a margem (sem espaço lateral) ---- */
+  @media (max-width: 760px){
+    :root{--sq: calc((100vw - 18px) / 8)}
+    body:not(.limpo) .bwrap{margin-left:-12px;margin-right:-12px}
+    body:not(.limpo) .topo{margin-left:-12px;margin-right:-12px;border-radius:0}
+    body:not(.limpo) #abnome{margin-left:-12px;margin-right:-12px;border-radius:0}
+    body:not(.limpo) .boardbox{margin:0}
+  }
+  /* ---- polimento do modo partida (24/11): mais limpo, uma só linguagem de botões ---- */
+  body.limpo .topo{min-height:104px;padding:10px 18px;margin-bottom:10px;border-radius:16px}
+  body.limpo .logo{width:min(200px,52vw)}
+  body.limpo .capt{min-height:0;margin-top:6px;gap:2px}
+  body.limpo .capt .cl:not(:has(img)){display:none}
+  body.limpo .capt .nm{display:none}
+  body.limpo .capt .cl{padding:0 4px;min-height:24px}
+  body.limpo #last{margin-top:8px;padding:8px 14px;background:transparent;border:0;border-left:0;text-align:center;color:var(--dim);font-size:14px}
+  body.limpo #last.vazio{display:none}
+  .botoes{margin-top:10px !important}
+  body.limpo button{border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  body.limpo button:hover{background:rgba(255,255,255,.11)}
+  body.limpo button.primary{background:var(--accent);box-shadow:none;color:#171a22}
+  .botoes > button{height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  .botoes > button.primary{background:var(--accent);box-shadow:none;color:#171a22}
+  .botoes > button:hover{background:rgba(255,255,255,.11)} .botoes > button.primary:hover{background:var(--accent)}
+  #btn-desisto{background:rgba(201,58,58,.14) !important;box-shadow:inset 0 0 0 1px rgba(201,58,58,.45) !important}
+  #btn-tc.on{background:#c93a3a !important;box-shadow:none !important}
+  body.limpo #elorapido{margin-top:10px}
+  body.limpo #elorapido select{border-radius:12px;background:rgba(255,255,255,.07);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);height:48px;font-size:15px;padding:0 10px}
+  body.limpo #jogobtns button{height:48px;min-height:48px;border-radius:12px}
+  body.limpo #jogobtns #jg-b{background:#0f1116;box-shadow:inset 0 0 0 1px #5b6373}
+  body.limpo #jogobtns #jg-w{box-shadow:inset 0 0 0 1px #f4f1ea}
+  body.limpo #jogobtns #jg-w.on,body.limpo #jogobtns #jg-b.on,body.limpo #jogobtns #jg-2.on{box-shadow:inset 0 0 0 4px var(--accent,#e8b93c)}
+  body.limpo #iniciarrow{margin-top:12px} body.limpo #iniciarrow button{height:56px;border-radius:14px;font-size:18px;letter-spacing:.01em;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  body.limpo .clk{padding:6px 14px}
+  body.limpo .clk .t{font-size:26px;border-radius:8px}
+
+  /* ---- problemas (táticas), como no Lichess ---- */
+  #pzbar{display:none;margin:0 0 10px;padding:12px 14px;border-radius:14px;background:rgba(15,18,24,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+  body.puzzle #pzbar{display:block}
+  #pzbar[hidden]{display:none !important}
+  .pzt{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+  .pzt #pzstat{flex:1;font-weight:600;font-size:13px;color:var(--dim)} .pzt button{padding:2px 12px;min-height:0}
+  #pzmsg{margin:8px 0;font-size:17px;font-weight:650;line-height:1.3;min-height:44px}
+  #pzmsg.ok{color:#5fd38d} #pzmsg.ko{color:#ff7b7b}
+  .pzlv{display:flex;gap:6px;margin-bottom:8px} .pzlv button{flex:1;min-height:36px;padding:0;font-size:14px}
+  .pzlv button.on{background:var(--accent);color:#171a22;font-weight:800}
+  .pzb{display:flex;gap:6px} .pzb button{flex:1;min-height:46px;padding:0 4px;font-size:15px;font-weight:700}
+  body.puzzle .botoes, body.puzzle #elorapido, body.puzzle #iniciarrow, body.puzzle #last, body.puzzle .clk, body.puzzle #analisar, body.puzzle #nav, body.puzzle #lanceswrap, body.puzzle #veu{display:none !important}
+
+  /* ---- painel da análise: setas numa linha, um só botão «jogar» ---- */
+  #setas{display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+  #setas button{justify-content:center;min-height:44px;border-radius:12px;padding:0 4px;font-size:15px}
+  body.limpo #jogarrow{display:none}
+  #jogarrow{margin-top:10px}
+  #btn-jogar{width:100%;min-height:52px;border-radius:14px;font-size:17px;font-weight:800}
+  #analiserow{display:none;margin-top:8px;text-align:center} body.preparar #analiserow{display:block}
+  #analiserow button{background:transparent;box-shadow:none;color:var(--dim);font-size:14px}
+
+  /* ---- aberturas (Lichess chess-openings, CC0) ---- */
+  #btn-ab,#btn-pr{display:none}
+  body:not(.limpo) #btn-ab,body:not(.limpo) #btn-pr{display:flex;flex:2 1 0;min-width:0;padding-left:4px;padding-right:4px}
+  body:not(.limpo) .botoes #btn-ab .tx, body:not(.limpo) .botoes #btn-pr .tx{font-size:13px !important} body:not(.limpo) .botoes #btn-ab .ic, body:not(.limpo) .botoes #btn-pr .ic{font-size:17px !important;margin-right:4px !important}
+  body:not(.limpo) .botoes #btn-pr .ic{font-size:20px;margin-right:6px} body:not(.limpo) .botoes #btn-pr .tx{display:inline;font-size:15px;font-weight:700}
+  body:not(.limpo) .botoes #btn-ab .ic{font-size:20px;margin-right:6px} body:not(.limpo) .botoes #btn-ab .tx{display:inline;font-size:15px;font-weight:700}
+  body:not(.limpo) #btn-recuar, body:not(.limpo) #btn-tc, body:not(.limpo) #btn-desisto, body:not(.limpo) #last{display:none !important}
+  #abnome{margin:0 0 8px;padding:8px 14px;border-radius:12px;background:rgba(15,18,24,.85);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);font-size:15px;font-weight:650;text-align:center}
+  #abnome[hidden]{display:none}
+  #abnome svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:4px}
+  #abpop{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center} #abpop[hidden]{display:none}
+  #abbox{max-height:88vh;overflow:auto}
+  #abq{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f1218;color:#f4f1ea;font-size:16px}
+  .abf,.abv{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;margin:0 0 6px;min-height:52px;border-radius:12px;font-size:16px;font-weight:700}
+  .abf small,.abv small{display:block;font-weight:400;color:var(--dim);font-size:12.5px;margin-top:2px;line-height:1.35}
+  .abf .n{margin-left:auto;font-weight:600;color:var(--dim);font-size:13px}
+  .abideia{margin:8px 0 12px;font-size:15px;line-height:1.45;color:#d7dbe4}
+  .abh{margin:12px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .abl{padding:10px 12px;border-radius:12px;background:#0f1218;font-size:15px;line-height:1.5;margin-bottom:8px}
+</style>
+</head>
+<body>
+<button id="cfgbtn" onclick="cfgAbre()" aria-label="definições"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<div id="arranque"><img src="/pedra/logo-claro.png" alt="BOTKILL"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gW" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0"   stop-color="#ffffff"/>
+    <stop offset=".38" stop-color="#f3f8fd"/>
+    <stop offset=".72" stop-color="#d7e4f1"/>
+    <stop offset="1"   stop-color="#a8bdd2"/>
+  </linearGradient>
+  <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0"   stop-color="#6a727f"/>
+    <stop offset=".34" stop-color="#39414c"/>
+    <stop offset=".72" stop-color="#1c222a"/>
+    <stop offset="1"   stop-color="#080b0f"/>
+  </linearGradient>
+  <linearGradient id="hi" x1=".15" y1="0" x2=".85" y2=".9">
+    <stop offset="0"   stop-color="#fff" stop-opacity=".55"/>
+    <stop offset=".34" stop-color="#fff" stop-opacity=".14"/>
+    <stop offset=".62" stop-color="#fff" stop-opacity="0"/>
+    <stop offset="1"   stop-color="#000" stop-opacity=".22"/>
+  </linearGradient>
+</defs></svg>
+
+<div class="wrap">
+  <div>
+    <div class="topo" onclick="if(document.body.classList.contains('pronto')&&document.body.classList.contains('claro'))document.body.classList.remove('claro')"><img class="logo" src="/pedra/logo-claro.png" alt="BOTKILL"><svg id="playlogo" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="#f2c230"/></svg></div><div id="veu"></div>
+<div id="fenpop" hidden><div class="tcbox"><div class="tch"><span>Carregar posição (FEN)</span><button onclick="fenFecha()" aria-label="fechar">✕</button></div>
+<textarea id="fentxt" rows="3" placeholder="Cola aqui o FEN, por exemplo: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="fenmsg"></div>
+<div class="tcl" style="margin-top:10px"><button onclick="fenCola()">📋 colar</button><button class="primary" onclick="fenCarrega()">carregar</button></div></div></div>
+<div id="abpop" hidden><div class="tcbox" id="abbox"><div class="tch"><span id="abtit">Aberturas</span><button onclick="abFecha()" aria-label="fechar">✕</button></div>
+<input id="abq" type="search" placeholder="procurar (ex.: najdorf, siciliana, e4 c5)" oninput="abBusca()" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="abbody"></div></div></div>
+<div id="cfgpop" hidden><div class="tcbox cfgbox"><div class="tch"><span>Definições</span><button onclick="cfgFecha()" aria-label="fechar">✕</button></div>
+    <div class="row" style="display:none">
+      <label>posição</label>
+      <select id="seed" onchange="newFrom()" onmousedown="seedAbre(event)" ontouchstart="seedAbre(event)"></select>
+    </div>
+    <div class="row"><input type="text" id="fen" placeholder="FEN: código da posição (cola aqui)"></div>
+    <div class="row">
+      <button onclick="fenAbre()">carregar FEN</button>
+      <button onclick="copyFen()">copiar</button>
+    </div>
+    <div class="hr"></div>
+    <div class="row">
+      <label>força do motor</label>
+      <select id="elo" onchange="notaElo()">
+        <option value="max" selected>BOTKILL · máximo (3700+)</option>
+        <option value="h8">humano ≈ 2800</option>
+        <option value="h7">humano ≈ 2650</option>
+        <option value="p5">humano ≈ 2200</option>
+        <option value="r1">humano ≈ 1950</option>
+        <option value="p3">humano ≈ 1750</option>
+        <option value="m3">humano ≈ 1550</option>
+        <option value="m2">humano ≈ 1300</option>
+        <option value="m1">humano ≈ 1150</option>
+        <option value="a2">humano ≈ 1000</option>
+        <option value="a1">humano ≈ 850</option>
+        <option value="q1">humano ≈ 700</option>
+      </select>
+    </div>
+    <div class="nota" id="notaelo"></div>
+    <div class="row">
+      <label>tempo de pensar (jogo e análise)</label>
+      <select id="nodes" onchange="tempoPensar()">
+        <option value="10000">muito rápido · mais fraco</option>
+        <option value="50000">rápido</option>
+        <option value="100000" selected>normal</option>
+        <option value="500000">lento · mais forte</option>
+        <option value="2000000">muito lento · muito forte</option>
+      </select>
+    </div>
+    <div class="row bkrow">
+      <label>modo BOTKILL</label>
+      <select id="bkmodo" onchange="bkModoGuarda()">
+        <option value="off" selected>desligado · sem nada</option>
+        <option value="voz">BOTKILL voz</option>
+        <option value="legendas">BOTKILL voz + legendas</option>
+        <option value="cine" disabled>BOTKILL cine — em desenvolvimento</option>
+      </select>
+    </div>
+    <div class="nota" id="notabk"></div>
+    <div class="row">
+      <label>vista</label>
+      <select id="view" onchange="viewChanged()">
+        <option value="plano">peças planas</option>
+        <option value="relevo" selected>peças com relevo</option>
+        <option value="pedra">peças de pedra</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>cor</label>
+      <span id="matsw" class="matsw"><i></i><i></i></span>
+      <select id="mat" onchange="viewChanged()">
+        <option value="">cor lisa · castanho</option>
+        <option value="lisa-verde">cor lisa · verde</option>
+        <option value="mat-madeira">madeira</option>
+        <option value="mat-classic">classic</option>
+        <option value="mat-marmore">mármore</option>
+        <option value="mat-pedra">pedra</option>
+      </select>
+    </div>
+    <div class="row">
+      <select id="mode" onchange="modeChanged()" style="display:none">
+        <option value="analise" selected>análise — sugere, não joga</option>
+        <option value="jogar">jogar contra o BOTKILL</option>
+      </select>
+    </div>
+    <div class="row" id="siderow" style="display:none">
+      <label>jogo com</label>
+      <select id="side" onchange="sideChanged()">
+        <option value="w" selected>brancas</option>
+        <option value="b">pretas</option>
+        <option value="n">ver o BOTKILL contra si próprio</option>
+      </select>
+      <button class="primary" onclick="botkillJoga()">BOTKILL joga</button>
+      <label><input type="checkbox" id="auto" checked> responde sozinho</label>
+    </div>
+
+    <div class="row" style="display:none">
+      <label>setas</label>
+      <span class="seg" id="setas"><button id="st-0" class="on" onclick="setaTog(0)">melhor</button><button id="st-1" class="on" onclick="setaTog(1)">1.ª alt.</button><button id="st-2" onclick="setaTog(2)">2.ª alt.</button></span>
+    </div>
+</div></div>
+<div id="seedpop" hidden><div class="tcbox"><div class="tch"><span>Prática</span><button onclick="seedFecha()" aria-label="fechar">✕</button></div><div id="seedlista"></div></div></div>
+<div id="tcpop" hidden><div class="tcbox"><div class="tch"><span>Ritmo</span><button onclick="tcFecha()" aria-label="fechar">✕</button></div><div id="tclista"></div></div></div>
+    <div id="abnome" hidden></div>
+    <div id="pzbar" hidden>
+      <div class="pzt"><span>🧩 Problemas</span><span id="pzstat"></span><button onclick="pzSair()" aria-label="sair">✕</button></div>
+      <div id="pzmsg">…</div>
+      <div class="pzlv"><button data-l="f" onclick="pzNivel('f')">fácil</button><button data-l="m" onclick="pzNivel('m')">médio</button><button data-l="d" onclick="pzNivel('d')">difícil</button><button data-l="r" onclick="pzNivel('r')">mix</button></div>
+      <div class="pzb"><button onclick="pzDica()">💡 dica</button><button onclick="pzSolucao()">👁 solução</button><button class="primary" onclick="pzSeguinte()">seguinte ➜</button></div>
+    </div>
+    <div id="clk-top" class="clk"><span class="nm"></span><span class="t">0:00</span></div>
+    <div class="bwrap"><div id="evalbar" title="avaliação (brancas em baixo)"><div id="evalw"></div></div>
+    <div class="boardbox">
+      <div id="board"></div>
+      <svg id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+      <div id="bkclip"><video id="bkvid" playsinline preload="auto"></video></div><div id="bkltr"></div>
+      <div id="fimjogo" hidden></div>
+      <div id="escolhacor" hidden><div class="q" id="ec-q">Jogas com que cor?</div><div class="b"><button class="primary" data-k="w">brancas</button><button data-k="b">pretas</button><button data-k="r" id="ec-r" hidden>aleatório</button></div></div>
+      <div id="names" hidden></div>
+      <div id="confirma" hidden><div class="q" id="confirma-q">Quer mesmo recomeçar?</div><div class="b"><button class="primary" id="confirma-sim">Sim, recomeçar</button><button id="confirma-nao">Não, continuar</button></div></div>
+    </div>
+    </div>
+    <div id="clk-bot" class="clk"><span class="nm"></span><span class="t">0:00</span></div>
+    <div id="capt" class="capt"></div>
+    <div class="row nav" id="nav"><button onclick="nav(-999)" aria-label="início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5.5L9.5 12l9.5 6.5z"/></svg></button><button onclick="nav(-1)" aria-label="lance anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 5.5L8 12l8.5 6.5z"/></svg></button><button onclick="nav(1)" aria-label="lance seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5L16 12l-8.5 6.5z"/></svg></button><button onclick="nav(999)" aria-label="fim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5.5L14.5 12 5 18.5z"/></svg></button><span id="navpos" class="tag">ao vivo</span><span id="evaltxt" class="tag"></span></div>
+    <div id="lanceswrap"><div id="lanceshead"><span>Histórico dos lances</span><button onclick="fechaLances()" aria-label="fechar">✕</button></div><div id="lances" class="lances"></div><div id="revleg" hidden><span class="cl-mel">!! brilhante</span><span class="cl-ex">! excelente</span><span class="cl-bst">★ melhor</span><span class="cl-liv">📖 livro</span><span class="cl-imp">?! imprecisão</span><span class="cl-er">? erro</span><span class="cl-ms">✕ chance perdida</span><span class="cl-ga">?? gafe</span></div></div>
+    <div id="lines"></div>
+    <div id="last" class="last">—</div>
+    <div id="balao"></div>
+    <div class="row botoes" style="margin-top:11px">
+      <button class="primary" onclick="newGame()" title="nova partida" aria-label="nova partida"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tx">nova partida</span></button>
+      <button onclick="flip()" title="virar tabuleiro" aria-label="virar tabuleiro"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4.5 8.5L8 5l3.5 3.5"/><path d="M16 4v15M12.5 15.5L16 19l3.5-3.5"/></svg></span><span class="tx">virar tabuleiro</span></button>
+      <button id="btn-recuar" onclick="recuarClick()" onpointerdown="pressIni(event)" onpointerup="pressFim()" onpointerleave="pressFim()" onpointercancel="pressFim()" oncontextmenu="return false" title="recuar (3 s premido: avançar)" aria-label="recuar"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11"/></svg></span><span class="tx">recuar</span></button>
+      <button id="btn-livro" onclick="abreLances()" title="histórico dos lances" aria-label="histórico dos lances"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/></svg></span></button>
+      <button id="mute" onclick="toggleMute()" title="som" aria-label="som"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6a8.5 8.5 0 0 1 0 12"/></svg></span><span class="tx">som ligado</span></button>
+      <button id="btn-ab" onclick="abAbre()" title="aberturas" aria-label="aberturas"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8"/><path d="M3 16.6l9 4.8 9-4.8"/></svg></span><span class="tx">aberturas</span></button>
+      <button id="btn-pr" onclick="seedAbre({preventDefault(){}})" title="prática" aria-label="prática"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 1.8v4.2M12 18v4.2M1.8 12H6M18 12h4.2"/></svg></span><span class="tx">prática</span></button>
+      <button id="btn-tc" onclick="tcAbre()" title="ritmo (relógio)" aria-label="ritmo"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.8h5M12 2.8V6"/></svg></span><span class="tx">ritmo</span></button>
+      <button id="btn-desisto" onclick="desisto()" title="desisto" aria-label="desisto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4"/><path d="M5.5 4.5h12.5l-3 4.2 3 4.2H5.5"/></svg></span><span class="tx">desisto</span></button>
+      <span id="status" class="tag"></span>
+      <span id="material" class="tag"></span>
+    </div>
+    <div class="row" id="jogarrow"><button id="btn-jogar" class="primary" onclick="entraJogar()">▶ jogar</button></div>
+    <div id="elorapido" class="row"><label>força</label><select id="elo2" onchange="document.getElementById('elo').value=this.value;notaElo()"></select><div class="seg" id="jogobtns"><button id="jg-w" onclick="setJogo('w')" title="brancas" aria-label="brancas"></button><button id="jg-b" onclick="setJogo('b')" title="pretas" aria-label="pretas"></button><button id="jg-2" onclick="setJogo('2')" title="2 pessoas" aria-label="2 pessoas"><i class="w"></i><i class="b"></i></button></div></div>
+    <div id="tcrow" class="row"><label>ritmo</label><select id="tc" onchange="tcGuarda()">
+      <option value="0">sem relógio</option>
+      <option value="1+0">1+0 · bala</option><option value="2+1">2+1 · bala</option>
+      <option value="3+0">3+0 · blitz</option><option value="3+2">3+2 · blitz</option><option value="5+0">5+0 · blitz</option><option value="5+3">5+3 · blitz</option>
+      <option value="10+0">10+0 · rápida</option><option value="10+5">10+5 · rápida</option><option value="15+10">15+10 · rápida</option>
+      <option value="30+0">30+0 · clássica</option><option value="30+20">30+20 · clássica</option>
+    </select></div>
+    <div id="iniciarrow"><button class="primary" id="btn-iniciar" onclick="iniciar()">▶ iniciar partida</button></div>
+    <div id="analiserow"><button onclick="saiJogar()">⟵ voltar à análise</button></div>
+    <div id="analisar" class="analisar"><div class="aq">Quer analisar a partida?</div><div class="row"><button class="primary" onclick="analisarPartida()">Sim, analisar</button><button onclick="newGame()">Não, nova partida</button></div></div>
+    <div id="revisao" class="revisao"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <input type="hidden" id="anodes" value="1000000">
+    </div>
+
+    
+    <div class="out log" id="log" style="display:none">—</div>
+  </div>
+</div>
+
+<script>
+/* Pieces are drawn, not typed. Unicode chess glyphs render at wildly different
+   sizes across system fonts — one knight came out a quarter the size of a rook. */
+/* Pieces are drawn, not typed — and told apart by height, not by detail.
+   The previous set gave pawn and bishop the same round head on the same tapered
+   body, differing only in scale, which is exactly the pair that was unreadable.
+   Silhouette heights now: pawn 23, rook 30, knight 32, queen 34, bishop 35,
+   king 37 — out of a 45 unit box. */
+const BASE   = "M11.4 35.4h22.2v3.5a1.7 1.7 0 0 1-1.7 1.7H13.1a1.7 1.7 0 0 1-1.7-1.7z";
+const BODY = {
+  /* short and squat, wide flare, small head */
+  P: "M22.5 16.8a4.3 4.3 0 1 1 0 8.6 4.3 4.3 0 0 1 0-8.6zM18.4 25.6h8.2c.6 2.7 2.2 4.5 2.9 6.9H15.5c.7-2.4 2.3-4.2 2.9-6.9zM15.1 32.1h14.8v3.4H15.1z",
+  /* taller and narrower than before: as a squat rectangle it read shorter than
+     everything around it even when the numbers said otherwise */
+  R: "M13.6 8.5h4.2v3.2h3.4V8.5h4.2v3.2h3.4V8.5h4.2v7.4H13.6zM16.4 15.9h12.2l-1 15.1H17.4zM14.6 31h15.8v2.6H14.6z",
+  /* back to the first drawing — it read better than the two attempts after it.
+     No eye: a hole that small becomes a speck rather than a detail. */
+  N: "M18.8 8.4c1.1-1.9 3.6-2.4 5.4-1.4 4.4 2.4 7.6 7 8.6 12.3.6 3.2.7 7 .7 11.7H12.6c0-4.6 1.6-7.6 4.4-10.2 2-1.9 4.2-2.8 4.2-4.4 0-1.2-1.2-1.8-2.4-1.1-1.4.8-2.4 2.6-4.2 3.2-1.8.6-3-.8-2.2-2.6.9-2 3.2-3.7 5-5.4.6-.6 1.1-1.3 1.4-2.1zM14.4 30.6h16.2v4.9H14.4z",
+  /* tallest but one: finial ball, narrow waist, pointed mitre — nothing like a pawn */
+  /* the cross is a subpath: with fill-rule evenodd it becomes a hole and the
+     square shows through, so it reads on light and dark squares alike */
+  B: "M22.5 4.2a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM22.5 8.8c4.3 3.1 7 7.4 7 11.6 0 3.3-1.8 5.6-3.8 7.3h-6.4c-2-1.7-3.8-4-3.8-7.3 0-4.2 2.7-8.5 7-11.6zM21.75 13.6h1.5v2.7h2.7v1.5h-2.7v2.7h-1.5v-2.7h-2.7v-1.5h2.7zM19.1 28.3h6.8v3.8h-6.8zM14.6 32.1h15.8v3.4H14.6z",
+  Q: "M8.5 12.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM15.5 10.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM22.5 9.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM29.5 10.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM36.5 12.4a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8zM9.8 13.6l2.9 7h19.6l2.9-7-5.8 4.4-3.5-7.9-3.4 7.9-3.4-7.9-3.5 7.9zM12.9 21.4h19.2l-1.7 9.2H14.6zM14.2 30.8h16.6v2.7H14.2z",
+  K: "M20.8 2h3.4v3.9h3.9v3.4h-3.9v4.1h-3.4V9.3H17V5.9h3.8zM22.5 14.6c5.3 0 9.5 3.7 9.5 8.2 0 3.3-2 5.8-4.5 8h-10c-2.5-2.2-4.5-4.7-4.5-8 0-4.5 4.2-8.2 9.5-8.2zM15.4 30.6h14.2v2.8H15.4z"
+};
+/* Every piece shares the same drawing baseline (y 40.6), the way a physical set
+   does. In a grid of squares that pushes the short pieces to the bottom edge, so
+   each gets its own window offset vertically to centre its own drawing —
+   identical window HEIGHT, so the size differences between pieces survive. */
+const YOFF = {P: 9.2, R: 5.05, N: 4.05, B: 1.85, Q: 3.1, K: 1.8};
+
+function pieceSVG(ch){
+  const white = ch === ch.toUpperCase();
+  // **A pedra não se desenha, fotografa-se.** As peças vêm de um render em
+  // mármore; o SVG abaixo continua a existir e é o que aparece nas outras
+  // vistas — e é também o que aparece se as imagens faltarem.
+  if (document.body.classList.contains('pedra')) {
+    const nome = (white ? 'w' : 'b') + ch.toUpperCase();
+    return '<img class="pc pc-' + nome + '" alt="" src="/pedra/' + nome + '.png">';
+  }
+  const d = BODY[ch.toUpperCase()];
+  if (!d) return '';
+  const oy = YOFF[ch.toUpperCase()] ?? 2.2;
+  const full = d + ' ' + BASE;
+  // relief = the same silhouette three times: a vertical gradient for the body,
+  // the highlight/shade pass over it, and a rim. Volume comes from lighting,
+  // which is what a "3D" piece set actually is.
+  const relief = document.body.classList.contains('relevo');
+  const inner = relief
+    ? '<path fill-rule="evenodd" d="' + full + '" fill="url(#' + (white ? 'gW' : 'gB') + ')"/>' +
+      '<path fill-rule="evenodd" d="' + full + '" fill="url(#hi)"/>' +
+      '<path fill-rule="evenodd" d="' + full + '" fill="none" stroke="' +
+        (white ? '#33465c' : '#c9d1dc') + '" stroke-width="1.05" stroke-linejoin="round"/>'
+    : '<path fill-rule="evenodd" d="' + full + '"/>';
+  return '<svg viewBox="3 ' + oy + ' 39 39" class="pc ' + (white ? 'w' : 'b') + '">' +
+         inner + '</svg>';
+}
+
+/* Sound is synthesised, not loaded: the page stays self-contained and a wooden
+   tock is two oscillators, not a download. Kept quiet on purpose — it should
+   confirm the move, not announce it. */
+let actx = null, muted = false;
+function ac(){
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tock({freq = 190, dur = .085, gain = .12, noise = .55, bp = 1300, q = 1.4} = {}){
+  if (muted) return;
+  let a; try { a = ac(); } catch (e) { return; }
+  const t = a.currentTime;
+  const o = a.createOscillator(), og = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * .5), t + dur);
+  og.gain.setValueAtTime(gain, t);
+  og.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(og).connect(a.destination);
+  o.start(t); o.stop(t + dur + .02);
+
+  const len = Math.floor(a.sampleRate * .045);
+  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  const n = a.createBufferSource(); n.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = q;
+  const ng = a.createGain(); ng.gain.value = gain * noise;
+  n.connect(f).connect(ng).connect(a.destination); n.start(t);
+}
+const SND = {
+  move:    () => tock({freq: 196, gain: .11, bp: 1200}),
+  engine:  () => tock({freq: 160, gain: .11, bp: 1050}),
+  capture: () => tock({freq: 124, gain: .17, bp: 2300, noise: .95, dur: .13}),
+  check:   () => { tock({freq: 300, gain: .09, bp: 2600, dur: .07});
+                   setTimeout(() => tock({freq: 400, gain: .07, bp: 3000, dur: .06}), 85); },
+  over:    () => { tock({freq: 150, gain: .13, dur: .18});
+                   setTimeout(() => tock({freq: 100, gain: .13, dur: .3}), 150); },
+};
+
+/* Fim de partida (pedido do Jorge, 26/11): vitória = fanfarra curta + aplausos de estádio; derrota (só quando escolheste cor) = trombone triste; empate = duas notas calmas. Tudo sintetizado, sem ficheiros. */
+function nota(f, at, dur, gain, type = 'triangle', f1 = null){
+  if (muted) return;
+  let a; try { a = ac(); } catch (e) { return; }
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .02); g.gain.setValueAtTime(gain, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .03);
+}
+function aplausos(dur = 3.4, gain = .16, at = 0){
+  if (muted) return;
+  let a; try { a = ac(); } catch (e) { return; }
+  const sr = a.sampleRate, n = Math.floor(sr * dur), buf = a.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  const claps = Math.floor(dur * 95);
+  for (let k = 0; k < claps; k++){
+    const u = Math.random(), env = Math.sin(Math.PI * Math.min(1, u * 1.05)) ** .7;      // sobe, mantém, desce
+    const i0 = Math.floor(u * (n - 1200)), amp = (.25 + Math.random() * .75) * env, len = Math.floor(sr * (.006 + Math.random() * .01));
+    for (let j = 0; j < len && i0 + j < n; j++) d[i0 + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / (len * .35));
+  }
+  const src = a.createBufferSource(); src.buffer = buf;
+  const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = .5;
+  const g = a.createGain(); g.gain.value = gain;
+  src.connect(hp).connect(bp).connect(g).connect(a.destination); src.start(a.currentTime + at);
+}
+SND.vitoria = () => {
+  [[392, 0, .13], [523, .13, .13], [659, .26, .13], [784, .39, .62]].forEach(([f, at, du]) => { nota(f, at, du, .11); nota(f * 2, at, du, .035, 'square'); });
+  [523, 659, 784].forEach(f => nota(f, .39, .95, .07, 'triangle'));
+  aplausos(3.4, .17, .25);
+};
+SND.derrota = () => {
+  [[311, 0, .42], [293, .44, .42], [277, .88, .42]].forEach(([f, at, du]) => nota(f, at, du, .10, 'sawtooth'));
+  nota(233, 1.32, 1.0, .10, 'sawtooth', 196);
+};
+SND.empate = () => { nota(392, 0, .35, .09); nota(330, .38, .6, .09); };
+function varre({f0, f1, dur, gain = .09, type = 'sine', at = 0}){
+  if (muted) return;
+  let a; try { a = ac(); } catch (e) { return; }
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * .25); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .03);
+}
+SND.entra    = () => { varre({f0: 160, f1: 640, dur: .95, gain: .10}); varre({f0: 320, f1: 1280, dur: .95, gain: .035, type: 'triangle'}); };
+SND.escurece = () => { varre({f0: 340, f1: 85, dur: 1.3, gain: .10}); varre({f0: 170, f1: 60, dur: 1.3, gain: .05, type: 'triangle'}); };
+SND.acorda   = () => { varre({f0: 500, f1: 560, dur: .14, gain: .08}); varre({f0: 760, f1: 840, dur: .22, gain: .08, at: .11}); };
+// «tock» ao contrário: o ruído cresce em vez de apagar e o tom sobe em vez de descer (peça a regressar)
+function tockInverso({freq = 190, dur = .085, gain = .12, noise = .55, bp = 1300, q = 1.4} = {}){
+  if (muted) return;
+  let a; try { a = ac(); } catch (e) { return; }
+  const t = a.currentTime + .005;
+  const len = Math.floor(a.sampleRate * .045);
+  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(i / len, 3.2);
+  const n = a.createBufferSource(); n.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = bp; f.Q.value = q;
+  const ng = a.createGain(); ng.gain.value = gain * noise;
+  n.connect(f).connect(ng).connect(a.destination); n.start(t);
+  const t2 = t + .035, o = a.createOscillator(), og = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(Math.max(40, freq * .5), t2); o.frequency.exponentialRampToValueAtTime(freq, t2 + dur);
+  og.gain.setValueAtTime(.0001, t2); og.gain.exponentialRampToValueAtTime(gain, t2 + dur * .9); og.gain.exponentialRampToValueAtTime(.0001, t2 + dur + .02);
+  o.connect(og).connect(a.destination); o.start(t2); o.stop(t2 + dur + .04);
+}
+SND.bip = () => { varre({f0: 1046, f1: 1046, dur: .22, gain: .12, type: 'square'}); };
+SND.undo = () => tockInverso({freq: 196, gain: .11, bp: 1200});
+function recuar(){ SND.undo(); return send('/api/undo'); }
+function avancar(){ SND.move(); return send('/api/redo'); }
+// recuar: toque = recuar um lance (o teu e a resposta); dedo em cima 3 s seguidos = avançar
+let _pressT=null, _pressLongo=false;
+function pressIni(e){
+  _pressLongo=false; const b=document.getElementById('btn-recuar'); b.classList.add('premido');
+  clearTimeout(_pressT);
+  _pressT=setTimeout(()=>{ _pressLongo=true; b.classList.remove('premido'); try{navigator.vibrate&&navigator.vibrate(40);}catch(x){} avancar(); }, 3000);
+}
+function pressFim(){ clearTimeout(_pressT); const b=document.getElementById('btn-recuar'); if(b) b.classList.remove('premido'); }
+function recuarClick(){ if(_pressLongo){ _pressLongo=false; return; } recuar(); }
+const SVG_SOM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6a8.5 8.5 0 0 1 0 12"/></svg>', SVG_MUDO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg>';
+function toggleMute(){
+  muted = !muted;
+  { const m = document.getElementById('mute'); m.querySelector('.ic').innerHTML = muted ? SVG_MUDO : SVG_SOM; m.querySelector('.tx').textContent = muted ? 'som desligado' : 'som ligado'; }
+  if (!muted) SND.move();
+}
+
+const FILES = 'abcdefgh';
+let st = null, sel = null, flipped = false, prevFen = null, busy = false;
+
+async function send(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+                              body: JSON.stringify(body||{})});
+  const d = await r.json();
+  if (d.error){
+    const el = document.getElementById('lines');
+    if (el){ el.className=''; el.innerHTML = '<span class="err">'+d.error+'</span>'; }
+  }
+  if (d.engine && holdUntil){ const w = holdUntil - Date.now(); holdUntil = 0; if (w > 0) await new Promise(r => setTimeout(r, w)); }
+  if (d.fen){ if (view!==null){ view=null; stReal=null; } const before = st ? st.fen : null; st = d; sel = null; render(before); navPos(); }
+  if (d.engine){
+    const e = d.engine;
+    const el = document.getElementById('last');
+    el.classList.remove('think');
+    (e.capture ? SND.capture : SND.engine)();
+    setTimeout(() => { if (st && st.over) SND.over(); else if (st && st.check) SND.check(); }, 120);
+    el.innerHTML = 'BOTKILL jogou <b>' + e.move + '</b> &nbsp;<span style="color:var(--dim)">' +
+                   e.info + '</span>' + (e.capture ? '<br><span class="cap">'+e.capture+'</span>' : '');
+  }
+
+  return d;
+}
+
+function parseFen(fen){
+  return fen.split(' ')[0].split('/').map(r=>{
+    const row=[]; for(const ch of r){ if(/\d/.test(ch)) for(let i=0;i<+ch;i++) row.push(null);
+                                      else row.push(ch); } return row;});
+}
+
+function sqXY(sq){
+  let f = FILES.indexOf(sq[0]), r = +sq[1] - 1;
+  if (flipped){ f = 7 - f; r = 7 - r; }
+  return {x: f + 0.5, y: (7 - r) + 0.5};
+}
+
+/* Three arrows, not one. Colour and thickness carry the ranking, and the panel
+   carries what the ranking costs — a second line that loses 5 cp is the same
+   move for practical purposes; one that loses 200 is a blunder. */
+const ARROWS = [
+  {c: "var(--a1)", w: 0.155, head: 0.36},
+  {c: "var(--a2)", w: 0.105, head: 0.30},
+  {c: "var(--a3)", w: 0.075, head: 0.26},
+];
+
+function arrow(svg, from, to, spec, op){
+  const a = sqXY(from), b = sqXY(to);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (!len) return;
+  const ux = dx / len, uy = dy / len;
+  const ex = b.x - ux * spec.head, ey = b.y - uy * spec.head;
+  const sx = a.x + ux * 0.30, sy = a.y + uy * 0.30;
+  const ns = "http://www.w3.org/2000/svg";
+  const g = document.createElementNS(ns, "g");
+  g.setAttribute("opacity", op);
+  const line = document.createElementNS(ns, "line");
+  line.setAttribute("x1", sx); line.setAttribute("y1", sy);
+  line.setAttribute("x2", ex); line.setAttribute("y2", ey);
+  line.setAttribute("stroke", spec.c);
+  line.setAttribute("stroke-width", spec.w);
+  line.setAttribute("stroke-linecap", "round");
+  g.appendChild(line);
+  const px = -uy, py = ux, hw = spec.head * 0.58;
+  const tri = document.createElementNS(ns, "polygon");
+  tri.setAttribute("points",
+    `${b.x - ux*0.05},${b.y - uy*0.05} ${ex + px*hw},${ey + py*hw} ${ex - px*hw},${ey - py*hw}`);
+  tri.setAttribute("fill", spec.c);
+  g.appendChild(tri);
+  svg.appendChild(g);
+}
+
+let lastLines = [];
+
+/* **O que o número quer dizer, dito onde ele se escolhe.**
+   A escala do motor é de 1320 a 3190 e não tem mais nada. Abaixo de 1320 ele
+   não sabe ser pior, e acima de 3190 não há o que pedir — quem quiser mais
+   forte escolhe BOTKILL, que é o motor sem limite. Números fora desta escala
+   chegaram a estar aqui, feitos de tempo cortado e lances à sorte: jogavam
+   fraco e mentiam sobre o que era o número. */
+function notaElo(){
+  { const a=document.getElementById('elo'), b=document.getElementById('elo2'); if(b){ if(!b.options.length){ b.innerHTML=a.innerHTML; [...b.options].forEach(o=>{ o.textContent=o.textContent.replace('BOTKILL · máximo (3700+)','máximo').replace('humano ≈ ','≈ '); }); } b.value=a.value; } }
+  const v = document.getElementById('elo').value;
+  try{ localStorage.setItem('elo_pref', v); }catch(x){}
+  const el = document.getElementById('notaelo');
+  el.textContent = v === 'max'
+    ? 'Sem limite: o BOTKILL joga o melhor que sabe (valor final, 3700+).'
+    : 'Joga como uma pessoa: vê pouco à frente, deixa peças pendentes e perde ameaças. O número é aproximado (±150), medido contra o Stockfish limitado; não é o Elo de um humano.';
+}
+
+
+/* ---------- vida: fala do BOTKILL, festa e confetes ---------- */
+const PICK = a => a[Math.floor(Math.random() * a.length)];
+const FRASES = {
+  ganhaHumano: ['Mate… ganhaste. Vou fingir que te deixei.', 'Ai. Isso doeu no orgulho e nos circuitos.', 'Chama-lhe talento. Eu chamo-lhe sorte de principiante.', 'Perdi! Vou reiniciar o ego.', 'Está bem, está bem. Revanche?'],
+  ganhaHumanoMax: ['Impossível. Alguém mexeu no meu motor!', 'Ganhaste ao 3700+? Vou pedir uma auditoria.'],
+  perdeHumano: ['Mate. Estiveste quase lá. Quase. Muito quase.', 'Não faz mal, o rei também estava cansado.', 'Eu avisei: o nome é BOTKILL.', 'Foi bonito… para mim.', 'Respira. Há mais peças na caixa.'],
+  perdeHumanoFraco: ['Perdeste contra o nível mais fraquinho? Fica entre nós.', 'Eu estava a jogar de olhos fechados, juro.'],
+  brancas: ['Rei preto foi à vida.', 'Mate! As brancas acabaram a festa.', 'O rei preto deitou-se. Para sempre.'],
+  pretas: ['Rei branco no chão. Boa, pretas!', 'Mate! As pretas não perdoam.', 'O rei branco foi ver o mar.'],
+  empate: ['Empate: ninguém ganha, ninguém chora. Eu choro um bocadinho.', 'Dois reis, zero vencedores. Diplomático.', 'Empate! Como beijar a própria irmã.']
+};
+const CAP_BOT = ['Hmm, obrigado pela peça.', 'Isso já é meu.', 'Nham!', 'Deixaste isto ao abandono.'];
+const CAP_HUM = ['Ai! Estava a tomar conta dessa.', 'Isso doeu…', 'Ok, essa foi boa.', 'Não vale olhar!'];
+const CAP_NEUTRO = ['Capturou!', 'Troca feita.', 'Peça ao tapete.'];
+const QUEEN = ['Adeus, dama!', 'A dama foi-se. Fez-se silêncio.', 'Sem dama não há festa.'];
+const XEQUE = ['Xeque! Foge, rei, foge.', 'Xeque!', 'Cuidado com o rei!'];
+const ROQUE = ['Roque: o rei foi para o cofre.', 'Rei em segurança. Por agora.'];
+let balaoT = null;
+const FALAS = false;   // comentários do BOTKILL desligados a pedido do Jorge (24/11); true para os voltar a ter
+function fala(t){
+  if (!FALAS) return;
+  const b = document.getElementById('balao'); if (!b || !t) return;
+  b.textContent = t; b.classList.add('on'); clearTimeout(balaoT);
+  balaoT = setTimeout(() => b.classList.remove('on'), 4200);
+}
+function reage(beforeFen){
+  if (!st || !beforeFen || beforeFen === st.fen || !st.lastmove || st.over) return;
+  const ant = parseFen(beforeFen), dep = parseFen(st.fen), u = st.lastmove;
+  const f0 = FILES.indexOf(u[0]), r0 = 8 - +u[1], f1 = FILES.indexOf(u[2]), r1 = 8 - +u[3];
+  const mov = ant[r0][f0], cap = ant[r1][f1];
+  const quem = mov && mov === mov.toUpperCase() ? 'w' : 'b';                 // lado que jogou
+  const jogando = document.getElementById('mode').value === 'jogar', eu = mySide();
+  const bot = jogando && eu !== 'n' && quem !== eu, hum = jogando && eu !== 'n' && quem === eu;
+  let t = null;
+  if (mov && mov.toUpperCase() === 'K' && Math.abs(f1 - f0) === 2) t = PICK(ROQUE);
+  else if (cap && cap.toUpperCase() === 'Q') t = PICK(QUEEN);
+  else if (st.check) t = PICK(XEQUE);
+  else if (cap) t = bot ? PICK(CAP_BOT) : (hum ? PICK(CAP_HUM) : PICK(CAP_NEUTRO));
+  else if (Math.random() < .12 && bot) t = PICK(['Estou a pensar… em ganhar.', 'Hmm, interessante.']);
+  fala(t);
+}
+let ultimoFim = null;
+function festa(cor, fen){
+  if (ultimoFim === fen) return; ultimoFim = fen;
+  const bd = document.getElementById('board'); if (!bd) return;
+  bd.classList.remove('festa-w','festa-b'); if (cor) bd.classList.add('festa-' + cor);
+  bd.querySelectorAll('.pc').forEach(e => e.style.setProperty('--d', (Math.random() * .6).toFixed(2) + 's'));
+  const jogando = document.getElementById('mode').value === 'jogar', eu = mySide();
+  const euGanhei = jogando && cor && cor === eu, euPerdi = jogando && cor && eu !== 'n' && cor !== eu;
+  const emojis = !cor ? ['🤝'] : euPerdi ? ['💀','🤖','😈'] : ['🎉','✨','👑','🎊'];
+  confetes(emojis, cor ? (euPerdi ? 22 : 80) : 14);
+  setTimeout(() => { if (!cor) SND.empate(); else if (euPerdi) SND.derrota(); else SND.vitoria(); }, 450);   // depois do «tock» do mate
+}
+function confetes(glifos, n){
+  let c = document.getElementById('confete');
+  if (!c){ c = document.createElement('canvas'); c.id = 'confete'; document.body.appendChild(c); }
+  c.width = innerWidth; c.height = innerHeight; const x = c.getContext('2d');
+  const P = Array.from({length: n}, () => ({x: Math.random() * c.width, y: -20 - Math.random() * c.height * .6, v: 2 + Math.random() * 3.5, r: Math.random() * 6, w: (Math.random() - .5) * 2, g: PICK(glifos), s: 22 + Math.random() * 20}));
+  const t0 = performance.now();
+  (function f(t){
+    x.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.y += p.v; p.x += p.w + Math.sin((t + p.r * 400) / 400); x.font = p.s + 'px serif'; x.fillText(p.g, p.x, p.y); });
+    if (t - t0 < 5200) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+
+function fimJogo(){
+  const f = document.getElementById('fimjogo');
+  if (!st || !st.over){ f.hidden = true; ultimoFim = null; _bkFimKey = null; const bd = document.getElementById('board'); if (bd) bd.classList.remove('festa-w','festa-b'); return; }
+  const r = st.result, mot = CK.flag ? 'tempo esgotado' : (st.motivo || 'fim de jogo');
+  try{ bkFim(r, mot); }catch(e){}
+  let cls, tit, vez = '';
+  if (r === '1-0'){ cls = 'fb'; tit = 'GANHAM AS BRANCAS'; }
+  else if (r === '0-1'){ cls = 'fp'; tit = 'GANHAM AS PRETAS'; }
+  else { cls = 'fe'; tit = 'EMPATE'; }
+  const eu = mySide();
+  if (document.getElementById('mode').value === 'jogar' && (eu === 'w' || eu === 'b') && r !== '1/2-1/2'){
+    const ganhei = (r === '1-0') === (eu === 'w');
+    vez = '<div><span class="v ' + (ganhei ? 'ganhou' : 'perdeu') + '">' + (ganhei ? 'GANHASTE' : 'PERDESTE') + '</span></div>';
+  }
+  const jog = document.getElementById('mode').value === 'jogar' && (eu === 'w' || eu === 'b');
+  const niv = document.getElementById('elo').value;
+  let q = '';
+  if (r === '1/2-1/2') q = PICK(FRASES.empate);
+  else if (jog){ const ganhei = (r === '1-0') === (eu === 'w');
+    q = ganhei ? PICK(niv === 'max' ? FRASES.ganhaHumanoMax : FRASES.ganhaHumano) : PICK((niv === 'q1' || niv === 'a1' || niv === 'a2') ? FRASES.perdeHumanoFraco : FRASES.perdeHumano); }
+  else q = PICK(r === '1-0' ? FRASES.brancas : FRASES.pretas);
+  if (CK.flag && r !== '1/2-1/2' && !jog) q = PICK(['O relógio não perdoa.', 'Caiu a bandeira: o tempo também joga.', 'Quem não tem tempo, não tem lance.']);
+  f.className = cls;
+  f.innerHTML = '<div class="g">' + tit + '</div><div class="m">' + mot.replace(/^./, c => c.toUpperCase()) + ' · ' + r + '</div>' + vez + '<div class="q">«' + q + '»</div><div class="m" style="opacity:.6;font-size:13px">toca para fechar</div>';
+  // não tapar o rei em xeque-mate: faixa em cima se o rei está na metade de baixo, e vice-versa
+  let emBaixo = false;
+  if (st.rei_xeque){ const rk = parseInt(st.rei_xeque[1]); const noTopo = flipped ? rk <= 4 : rk >= 5; emBaixo = noTopo; }
+  f.style.top = emBaixo ? 'auto' : '0'; f.style.bottom = emBaixo ? '0' : 'auto'; f.style.transform = 'none';
+  festa(r === '1-0' ? 'w' : r === '0-1' ? 'b' : null, st.fen);
+  f.hidden = false; f.onclick = () => { f.hidden = true; };
+}
+
+function refreshArrows(){
+  const svg = document.getElementById("arrows");
+  svg.innerHTML = "";
+  if (!st || document.getElementById('mode').value === 'jogar') return;   // jogo contra o BOTKILL / 2 pessoas: nunca há setas nem dicas
+  lastLines.slice(0, 3).forEach((l, i) => {
+    if (!l.uci || !arrowSel[i]) return;
+    arrow(svg, l.uci.slice(0,2), l.uci.slice(2,4), ARROWS[i], .5);   // translúcidas
+  });
+  // livro: seta dourada só nos lances de teoria que o motor não está a mostrar (os que coincidem ficam com a seta do motor e a etiqueta 📖)
+  const mostradas = new Set(lastLines.slice(0, 3).filter((l, i) => l.uci && arrowSel[i]).map(l => l.uci));
+  LIVRO_MV.slice(0, 3).forEach(m => { if (!mostradas.has(m.uci)) arrow(svg, m.uci.slice(0,2), m.uci.slice(2,4), {c:'#e6b422', w:0.09, head:0.28}, .55); });
+}
+
+function render(beforeFen){ try{renderLances();}catch(e){}
+  if (!st) return;
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  const b = parseFen(st.fen), last = st.lastmove;
+  const rr = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+  const cells = {};
+  for (const ri of rr){
+    for (const fi of rr){
+      const sq = FILES[fi] + (8 - ri);
+      const d = document.createElement('div');
+      d.className = 'sq ' + ((ri + fi) % 2 ? 'd' : 'l');
+      d.style.setProperty('--bx', (fi / 7 * 100) + '%'); d.style.setProperty('--by', (ri / 7 * 100) + '%');
+      if (last && (last.slice(0,2) === sq || last.slice(2,4) === sq)) d.classList.add('last');
+      if (sel === sq) d.classList.add('sel');
+      if (st.rei_xeque === sq) d.classList.add(st.over ? 'rei-xeque' : 'em-xeque');   // xeque-mate: o rei tomba; xeque: sombra vermelha até sair do xeque
+      const pc = b[ri][fi];
+      if (pc){
+        d.insertAdjacentHTML('beforeend', '<div class="sh"></div>');
+        d.insertAdjacentHTML('beforeend', pieceSVG(pc));
+      }
+      if (sel){
+        const t = st.legal.filter(m => m.slice(0,2) === sel).map(m => m.slice(2,4));
+        if (t.includes(sq)){
+          d.classList.add('can');
+          const dot = document.createElement('div'); dot.className='dot'; d.appendChild(dot);
+          if (pc) d.classList.add('cap');
+        }
+      }
+      if (fi === (flipped ? 7 : 0)){
+        const c=document.createElement('span'); c.className='coord r'; c.textContent=8-ri; d.appendChild(c);
+      }
+      if (ri === (flipped ? 0 : 7)){
+        const c=document.createElement('span'); c.className='coord f'; c.textContent=FILES[fi]; d.appendChild(c);
+      }
+      d.onclick = () => click(sq);
+      cells[sq] = d;
+      el.appendChild(d);
+    }
+  }
+  if (beforeFen && last && beforeFen !== st.fen){
+    slide(cells, last);
+    const svg = document.getElementById('arrows');
+    svg.innerHTML = '';
+    setTimeout(refreshArrows, 440);   // arrive with the piece, not before it
+  } else refreshArrows();
+
+  fimJogo(); reage(beforeFen);
+  document.getElementById('fen').value = st.fen;
+  document.getElementById('status').textContent =
+    st.over ? ('fim ' + st.result) : (st.check ? ((st.turn === 'w' ? 'brancas' : 'pretas') + ' em xeque') : '');
+  syncJogo(); renderCapt();
+  document.getElementById('log').textContent = st.log.length ? st.log.join('\n') : '—';
+  const m = st.material;
+  document.getElementById('material').textContent =
+    m.diff === 0 ? 'material igual' : (m.diff > 0 ? 'brancas +'+m.diff : 'pretas +'+(-m.diff));
+  const s = document.getElementById('seed');
+  if (!s.options.length) for (const k of st.seeds){
+    const o=document.createElement('option'); o.value=k; o.textContent=k; s.appendChild(o); }
+  if (!s.querySelector('option[value="__puzzle"]')){ const o=document.createElement('option'); o.value='__puzzle'; o.textContent='🧩 problemas'; s.appendChild(o); }
+  if (!s.querySelector('option[value="__names"]')){ const o=document.createElement('option'); o.value='__names'; o.textContent='🎯 names — fácil (com coordenadas)'; s.appendChild(o); }
+  if (!s.querySelector('option[value="__names_hard"]')){ const o=document.createElement('option'); o.value='__names_hard'; o.textContent='🎯 names — difícil (sem coordenadas)'; s.appendChild(o); }
+}
+
+/* The piece is already drawn on its destination. Offset it back to where it came
+   from, then let it travel — one transition instead of a jump. */
+function slide(cells, uci){
+  const from = cells[uci.slice(0,2)], to = cells[uci.slice(2,4)];
+  if (!from || !to) return;
+  const pc = to.querySelector('svg.pc');
+  if (!pc) return;
+  const a = from.getBoundingClientRect(), z = to.getBoundingClientRect();
+  pc.classList.add('moving');
+  pc.style.transition = 'none';
+  pc.style.transform = `translate(${a.left - z.left}px, ${a.top - z.top}px)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    pc.style.transition = 'transform .42s cubic-bezier(.25,.8,.28,1)';
+    pc.style.transform = 'translate(0,0)';
+    setTimeout(() => { pc.classList.remove('moving'); pc.style.willChange = 'auto'; }, 520);
+  }));
+}
+
+function mySide(){ return document.getElementById('side').value; }
+
+/* After any position change, hand over if it is not the human's turn. In
+   "ver o BOTKILL contra si próprio" nobody's turn is the human's, so it plays itself. */
+let iniciado=false;
+async function maybeEngine(){
+  if (!document.getElementById('auto').checked) return;
+  if (document.getElementById('mode').value==='jogar' && !iniciado) return;
+  if (document.body.classList.contains('pronto') && document.body.classList.contains('claro')) return;   // claro = pausa: o BOTKILL só joga com o ecrã escuro   // o BOTKILL só responde depois de «iniciar partida»
+  if (!st || st.over) return;
+  if (mySide() === st.turn) return;
+  await engineMove();
+  if (mySide() === 'n') setTimeout(maybeEngine, 60);
+}
+function sideChanged(){ sel = null; render(null); maybeEngine(); }
+
+function dlog(m){ try{ fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({m})}); }catch(e){} }
+let _tt=0;
+['touchstart','click'].forEach(ev=>document.addEventListener(ev, e => { if (++_tt > 80) return; try{ const t=e.target, c=document.body.classList; dlog(ev+' em '+(t.tagName||'?')+'#'+(t.id||'')+'.'+String(t.className&&t.className.baseVal!==undefined?t.className.baseVal:t.className||'').slice(0,40)+' | corpo='+[...c].join(',')+' busy='+busy); }catch(x){} }, true));
+window.addEventListener('error', e => dlog('ERRO ' + e.message + ' linha ' + e.lineno));
+window.addEventListener('unhandledrejection', e => dlog('PROMESSA ' + (e.reason && e.reason.message || e.reason)));
+async function click(sq){
+  try{ const B=document.body.classList; dlog('toque '+sq+' busy='+busy+' over='+(st&&st.over)+' modo='+document.getElementById('mode').value+' auto='+document.getElementById('auto').checked+' lado='+document.getElementById('side').value+' vez='+(st&&st.turn)+' pronto='+B.contains('pronto')+' claro='+B.contains('claro')+' ini='+iniciado+' view='+view+' pz='+PZ.on); }catch(x){}
+  // a ver um ponto antigo da partida/linha (análise): tocar numa casa retoma a partida a partir de aí, para poderes jogar outra variante
+  if (view !== null && stReal && document.getElementById('mode').value === 'analise' && !PZ.on && !busy){
+    const sans = (stReal.sans || []).slice(0, view); busy = true;
+    try{ await send('/api/linha', {san: sans}); }finally{ busy = false; }
+  }
+  if (st.over || busy) return;
+  if (PZ.on && (PZ.busy || PZ.fim || st.turn !== PZ.cor)) return;     // problemas: só jogas a tua cor; a outra joga sozinha
+  if (document.getElementById('mode').value === 'jogar'
+      && document.getElementById('auto').checked && mySide() !== 'n'
+      && st.turn !== mySide()) return;   // not your move
+  if (sel){
+    const m = st.legal.find(x => x.slice(0,2) === sel && x.slice(2,4) === sq);
+    if (m){
+      if (PZ.on){ sel = null; return pzMove(m); }           // problemas: o lance é validado contra a solução
+      const b = parseFen(st.fen);
+      const tf = FILES.indexOf(sq[0]), tr = 8 - (+sq[1]);
+      const took = !!b[tr][tf] || (b[8 - (+sel[1])][FILES.indexOf(sel[0])] || '').toLowerCase() === 'p'
+                   && sel[0] !== sq[0] && !b[tr][tf];   // captura normal ou en passant
+      busy = true;
+      (took ? SND.capture : SND.move)();
+      await send('/api/move', {uci: m, expect: st.fen});
+      if (st.over) SND.over(); else if (st.check) SND.check();
+      bkLance();
+      busy = false;
+      afterMove();
+      return;
+    }
+  }
+  sel = (sel === sq) ? null : sq;
+  render(null);
+}
+
+/* Ritmo humano (pedido do Jorge, 23/11): o BOTKILL espera pelo menos 1 s e varia com o trabalho de pensamento — rápido em lances óbvios (forçados, abertura, recaptura), mais calmo em posições com muitas opções. */
+let holdUntil = 0;
+function ritmoHumano(){
+  const legal = st && st.legal ? st.legal.length : 20, plies = st && st.hist ? st.hist.length - 1 : 0, rec = !!(st && st.lastsan && st.lastsan.includes('x'));
+  const r = Math.random();
+  if (legal <= 1) return 700;
+  if (typeof CK!=='undefined' && CK.on && CK.base>0){   // 26/11: adapta-se ao tempo de jogo (1 min ≠ 10 min): gasta uma fracção do tempo que lhe resta, como um humano
+    const rem = Math.max(0, CK[st.turn]), jogados = Math.floor(plies/2);
+    let alvo = rem / Math.max(18, 42 - jogados) + CK.inc * 0.7;          // ~1/40 do que resta + parte do incremento
+    if (plies < 10) alvo *= 0.45;                                        // abertura: depressa
+    if (rec) alvo *= 0.6;                                                // recaptura: depressa
+    alvo *= 0.55 + r * 0.9;                                              // variação 0,55–1,45
+    return Math.max(450, Math.min(alvo, rem * 0.15, 25000));            // nunca mais de 15 % do que resta, nem 25 s
+  }
+  if (rec) return 700 + r * 400;
+  if (plies < 10) return 800 + r * 500;
+  return Math.min(2600, 900 + Math.min(1100, legal * 30) + r * 500);   // 26/11: meio-termo (1,5–2,5 s em jogo normal)
+}
+/* 26/11: «BOTKILL joga» com «responde sozinho» = BOTKILL contra BOTKILL (os dois lados); sem o visto joga só um lance. */
+async function botkillJoga(){
+  cfgFecha(); document.body.classList.remove('claro');
+  if (document.getElementById('auto').checked){
+    document.getElementById('side').value='n'; iniciado=true; sel=null; if (!CK.on) ckStart();   // 26/11: o relógio escolhido tem de aparecer e contar também BOTKILL contra BOTKILL
+    atualizaPronto(); render(null); await maybeEngine();
+  } else engineMove(true);
+}
+async function engineMove(forca){
+  if (busy) return;
+  if (!forca && document.getElementById('mode').value==='jogar' && document.getElementById('auto').checked && !iniciado) return;
+  busy = true;
+  holdUntil = Date.now() + ritmoHumano();
+  const el = document.getElementById('last');
+  el.classList.add('think'); el.textContent = 'BOTKILL a pensar…';
+  await new Promise(r => setTimeout(r, 160));   // let the eye catch up
+  await send('/api/engine', {nodes:+document.getElementById('nodes').value,
+                             elo: document.getElementById('elo').value, expect: st.fen, linha: TREINO});
+  busy = false;
+  if (document.getElementById('mode').value !== 'jogar') analyse();
+}
+function renderLines(){
+  const el = document.getElementById('lines');
+  if (!lastLines.length){ el.innerHTML = '<div class="thinking">—</div>'; return; }
+  const cols = ['var(--a1)','var(--a2)','var(--a3)'];
+  el.className = 'lines';
+  el.innerHTML = lastLines.slice(0,3).map((l,i) =>
+    `<div class="ln" onclick="playUci('${l.uci}')" title="jogar ${l.san}">
+       <span class="rank" style="background:${cols[i]};color:#0f1116">${i+1}º</span>
+       <span class="mv">${l.san}${(()=>{ const m = LIVRO_MV.find(m => m.uci === l.uci); return m ? ' <span class="lv" title="lance de livro">📖 <small>' + m.pct + '%</small></span>' : ''; })()}</span>
+       <span class="sc">${l.score}</span>
+       <span class="pv">${l.line}${l.loss ? ` <span class="loss">· perde ${l.loss}</span>` : ''}</span>
+     </div>`).join('') + (LIVRO_MV.some(m => !lastLines.slice(0,3).some(l => l.uci === m.uci)) ? '<div class="livrolin"><b>📖 Livro</b> ' + LIVRO_MV.filter(m => !lastLines.slice(0,3).some(l => l.uci === m.uci)).map(m => '<button onclick="playUci(\'' + m.uci + '\')">' + abPT(m.san) + ' <small>' + m.pct + '%</small></button>').join('') + '</div>' : '');
+}
+
+const ANOS={10000:200000,50000:500000,100000:1000000,500000:5000000,2000000:20000000};   // um só botão: o tempo do jogo e o da análise andam juntos (análise ≈ 10×)
+function tempoPensar(){ const v=+document.getElementById('nodes').value; document.getElementById('anodes').value=ANOS[v]||v*10; if (document.getElementById('mode').value!=='jogar') analyse(); }
+async function analyse(){
+  if (view!==null) return analyseView();
+  if (!st || st.over) { lastLines = []; renderLines(); refreshArrows(); return; }
+  document.getElementById('lines').className = '';
+  document.getElementById('lines').innerHTML =
+    '<div class="thinking">a pensar…</div>';
+  const d = await send('/api/analyse', {nodes:+document.getElementById('anodes').value,
+                                        multipv:3});
+  lastLines = (d.analysis && d.analysis.lines) ? d.analysis.lines : [];
+  renderLines(); refreshArrows(); evalBar();
+}
+
+/* ---------------- problemas: amostra da base pública do Lichess (CC0), servida por /puzzles.json ---------------- */
+/* ---------------- aberturas: base chess-openings do Lichess (CC0), em /aberturas.json ---------------- */
+let LIVRO_MV = [], LIVRO_KEY = null;
+async function livroAtualiza(){
+  if (document.getElementById('mode').value !== 'analise' || PZ.on){ if (LIVRO_MV.length){ LIVRO_MV = []; refreshArrows(); renderLines(); } return; }
+  const R = stReal || st, sans = (R && R.sans) || [], cur = view === null ? sans.length : view, key = sans.slice(0, cur).join(' ');
+  if (key === LIVRO_KEY) return; LIVRO_KEY = key; LIVRO_MV = []; refreshArrows(); renderLines();   // limpa já: nunca ficam setas da posição anterior
+  try{
+    const r = await fetch('/api/livro', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({san: sans.slice(0, cur)})});
+    const d = await r.json(); if (key !== LIVRO_KEY) return; LIVRO_MV = (d.livro || []).filter(m => m.pct >= 10);   // só lances de livro que se jogam de facto (>=10 %); os raros, como gambitos, não aparecem
+  }catch(e){ LIVRO_MV = []; }
+  refreshArrows(); renderLines();
+}
+let TREINO = null;     // treino de uma abertura: lista de lances (SAN) que o BOTKILL segue
+let ABDB = null, ABIDX = null, ABFAM = null, ABGRP = null, ABLISTA = [], ABHINT = null, ABCARR = false;
+let ABP = null;
+function abLoad(){
+  if (ABDB) return Promise.resolve(ABDB);
+  if (!ABP) ABP = (async () => {
+    try{
+      const r = await fetch('/aberturas.json'); const d = await r.json();
+      const idx = new Map(), fam = new Map(d.f.map(f => [f[0], f])), grp = new Map();
+      for (const e of d.a){ if (!idx.has(e[2])) idx.set(e[2], e); const f = e[1].split(':')[0]; if (!grp.has(f)) grp.set(f, []); grp.get(f).push(e); }
+      ABIDX = idx; ABFAM = fam; ABGRP = grp; ABDB = d;
+    }catch(x){ ABDB = null; }
+    ABP = null; return ABDB;
+  })();
+  return ABP;
+}
+const abPT = t => t.split(' ').map(m => /^[NBRQK]/.test(m) ? m.replace(/^N/, 'C').replace(/^R/, 'T').replace(/^Q/, 'D').replace(/^K/, 'R') : m).map(m => m.replace(/=([NRQ])/, (_, c) => '=' + ({N:'C', R:'T', Q:'D'})[c])).join(' ');
+function abLinhaTxt(sans){ const a = sans.split(' '); let t = ''; a.forEach((m, i) => { t += (i % 2 === 0 ? (i/2 + 1) + '.' : '') + abPT(m) + ' '; }); return t.trim(); }
+function abNome(n){ const [fam, ...r] = n.split(': '); const f = ABFAM && ABFAM.get(fam); return (f ? f[1] : fam) + (r.length ? ' · ' + r.join(', ') : ''); }
+const AB_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8"/><path d="M3 16.6l9 4.8 9-4.8"/></svg>';
+function abTxt(el, t){ el.innerHTML = AB_SVG + ' ' + String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function abAtualiza(){
+  const el = document.getElementById('abnome'); if (!el) return;
+  if (document.getElementById('mode').value !== 'analise' || document.body.classList.contains('puzzle')){ el.hidden = true; return; }
+  if (!ABDB){ abLoad().then(d => { if (d) abAtualiza(); }); return; }
+  const R = stReal || st, sans = (R && R.sans) || [], cur = view === null ? sans.length : view;
+  if (cur < 1){ if (ABHINT){ abTxt(el, ABHINT + ' — carrega ▶ para ver a linha lance a lance'); el.hidden = false; } else el.hidden = true; return; }
+  let ach = null; for (let k = cur; k >= 1 && !ach; k--) ach = ABIDX.get(sans.slice(0, k).join(' '));
+  if (ach){ abTxt(el, abNome(ach[1]) + ' (' + ach[0] + ')'); el.hidden = false; } else el.hidden = true;
+}
+async function abAbre(){
+  document.getElementById('abpop').hidden = false; document.getElementById('abq').value = '';
+  document.getElementById('abbody').innerHTML = '<div class="abh">A carregar…</div>';
+  if (!(await abLoad())){ document.getElementById('abbody').innerHTML = '<div class="abh">Não consegui carregar as aberturas.</div>'; return; }
+  abLista();
+}
+function abFecha(){ document.getElementById('abpop').hidden = true; }
+function abLista(){
+  document.getElementById('abtit').textContent = 'Aberturas';
+  ABLISTA = ABDB.f.map(f => f[0]);
+  document.getElementById('abbody').innerHTML = '<div class="abh">Principais</div>' + ABDB.f.map((f, i) =>
+    '<button class="abf" onclick="abFam(' + i + ')"><span>' + f[1] + '</span><span class="n">' + (ABGRP.get(f[0]) || []).length + '</span></button>').join('');
+}
+function abFam(i){
+  const f = ABDB.f[i], todas = ABGRP.get(f[0]) || [];
+  const classica = todas.find(e => e[1] === f[0]) || todas.slice().sort((a, b) => a[2].split(' ').length - b[2].split(' ').length)[0];
+  const vars = todas.filter(e => e !== classica).sort((a, b) => a[2].split(' ').length - b[2].split(' ').length || (a[1] < b[1] ? -1 : 1));
+  ABLISTA = [classica].concat(vars);
+  document.getElementById('abtit').textContent = f[1];
+  const linha = (e, i0) => '<button class="abv" data-s="' + e[2] + '" data-n="' + e[1].replace(/"/g,'') + '" onclick="abVer(this)"><span>' + (e[1].split(': ').slice(1).join(', ') || 'Linha clássica') + ' <small>' + e[0] + ' · ' + abLinhaTxt(e[2]) + '</small></span></button>';
+  const mostra = vars.slice(0, 14);
+  document.getElementById('abbody').innerHTML = '<button class="abv" onclick="abLista()" style="min-height:40px">← todas as aberturas</button>'
+    + '<div class="abideia">' + f[2] + '</div>'
+    + '<div class="abh">Linha clássica (' + classica[0] + ')</div><div class="abl">' + abLinhaTxt(classica[2]) + '</div>'
+    + '<button class="abv" data-s="' + classica[2] + '" onclick="abTreino(this)" style="justify-content:center">🎯 treinar contra o BOTKILL</button>'
+    + '<button class="primary abv" data-s="' + classica[2] + '" data-n="' + classica[1].replace(/"/g,'') + '" onclick="abVer(this)" style="justify-content:center">▶ ver no tabuleiro</button>'
+    + '<div class="abh">Variantes (' + vars.length + ')</div>' + mostra.map((e, k) => linha(e, k + 1)).join('')
+    + (vars.length > mostra.length ? '<button class="abv" onclick="abMais()" style="justify-content:center">mostrar as outras ' + (vars.length - mostra.length) + '</button>' : '');
+  document.getElementById('abbox').scrollTop = 0;
+}
+function abMais(){
+  const b = document.getElementById('abbody'), t = ABLISTA.slice(15);
+  b.querySelector('button[onclick="abMais()"]').outerHTML = t.map((e, k) => '<button class="abv" data-s="' + e[2] + '" data-n="' + e[1].replace(/"/g,'') + '" onclick="abVer(this)"><span>' + (e[1].split(': ').slice(1).join(', ')) + ' <small>' + e[0] + ' · ' + abLinhaTxt(e[2]) + '</small></span></button>').join('');
+}
+function abBusca(){
+  const q = document.getElementById('abq').value.trim().toLowerCase(); if (!ABDB) return; if (!q){ abLista(); return; }
+  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const qn = norm(q);
+  const res = ABDB.a.filter(e => norm(e[1] + ' ' + (ABFAM.get(e[1].split(':')[0]) || ['', ''])[1]).includes(qn) || e[2].toLowerCase().startsWith(q.replace(/\d+\./g, '').trim())).slice(0, 40);
+  ABLISTA = res;
+  document.getElementById('abbody').innerHTML = '<div class="abh">' + res.length + ' resultados</div>' + res.map((e, i) =>
+    '<button class="abv" data-s="' + e[2] + '" data-n="' + e[1].replace(/"/g,'') + '" onclick="abVer(this)"><span>' + abNome(e[1]) + ' <small>' + e[0] + ' · ' + abLinhaTxt(e[2]) + '</small></span></button>').join('');
+}
+async function abTreino(b){
+  const sans = b.dataset.s.split(' '); abFecha();
+  const k = await escolheCor('Treino da abertura — jogas com que cor?', false);
+  TREINO = sans; ABHINT = null; iniciado = false; ckReset();
+  await send('/api/new', {}); await setJogo(k); sel = null; await iniciar();
+}
+async function abVer(b){
+  const sans = b.dataset.s, nome = b.dataset.n; if (!sans) return;
+  abFecha(); ABHINT = abNome(nome);
+  await send('/api/linha', {san: sans.split(' ')});
+  const R = stReal || st;
+  if (!R || (R.sans || []).join(' ') !== sans){ const el = document.getElementById('abnome'); el.textContent = '⚠ Não consegui carregar esta linha.'; el.hidden = false; return; }
+  nav(-999); abAtualiza();
+}
+let PZ = {on:false, nivel:'m'}, PZDB = null;
+const dorm = ms => new Promise(r => setTimeout(r, ms));
+async function pzLoad(){ if (PZDB) return PZDB; const r = await fetch('/puzzles.json'); PZDB = await r.json(); return PZDB; }
+function pzHist(){ try{ return Object.assign({done:[], ok:0, ko:0, nivel:'m'}, JSON.parse(localStorage.getItem('pz_hist') || '{}')); }catch(e){ return {done:[], ok:0, ko:0, nivel:'m'}; } }
+function pzSave(h){ try{ localStorage.setItem('pz_hist', JSON.stringify(h)); }catch(e){} }
+function pzMsg(t, c){ const m = document.getElementById('pzmsg'); m.textContent = t; m.className = c || ''; }
+function pzStat(){ const h = pzHist(); document.getElementById('pzstat').textContent = '✓ ' + h.ok + '  ✗ ' + h.ko; document.querySelectorAll('.pzlv button').forEach(b => b.classList.toggle('on', b.dataset.l === PZ.nivel)); }
+async function pzStart(){
+  if (partidaEmCurso() && !(await pedirConfirma('Abandonar esta partida para fazer problemas?', 'Sim'))) return;
+  const h = pzHist(); PZ = {on:true, nivel:h.nivel || 'm'};
+  document.body.classList.add('puzzle'); document.getElementById('pzbar').hidden = false;
+  pzMsg('A carregar…'); await pzCarrega();
+}
+async function pzCarrega(){
+  let db; try{ db = await pzLoad(); }catch(e){ pzMsg('Não consegui carregar os problemas.', 'ko'); return; }
+  const h = pzHist(), lv = PZ.nivel;
+  const ok = db.filter(p => lv === 'r' || (lv === 'f' ? p[3] < 1300 : lv === 'm' ? (p[3] >= 1300 && p[3] < 1900) : p[3] >= 1900));
+  let pool = ok.filter(p => !h.done.includes(p[0])); if (!pool.length){ h.done = []; pzSave(h); pool = ok; }
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  PZ.p = p; PZ.moves = p[2].split(' '); PZ.i = 1; PZ.errou = false; PZ.fim = false; PZ.busy = true;
+  iniciado = false; ckReset();
+  const mode = document.getElementById('mode'), side = document.getElementById('side'), auto = document.getElementById('auto');
+  mode.value = 'jogar'; side.value = 'n'; auto.checked = false; sel = null; lastLines = [];
+  await send('/api/new', {fen: p[1]});
+  await dorm(450);
+  await send('/api/move', {uci: PZ.moves[0], expect: st.fen});              // o 1.º lance é do adversário
+  PZ.cor = st.turn; flipped = PZ.cor === 'b'; render(null); syncJogo(); pzStat();
+  pzMsg((PZ.cor === 'w' ? 'Jogam as brancas' : 'Jogam as pretas') + ' — encontra o melhor lance.');
+  PZ.busy = false;
+}
+async function pzMove(uci){
+  if (PZ.busy || PZ.fim) return;
+  const exp = PZ.moves[PZ.i], bate = uci === exp || (uci.slice(0, 4) === exp.slice(0, 4) && (uci.length === 4 || exp.length === 4));
+  if (!bate){
+    if (!PZ.errou){ PZ.errou = true; const h = pzHist(); h.ko++; pzSave(h); pzStat(); }
+    pzMsg('Não é esse. Tenta outra vez.', 'ko'); tock({freq: 110, gain: .14, dur: .16}); sel = null; render(null); return;
+  }
+  PZ.busy = true; await send('/api/move', {uci: exp, expect: st.fen}); PZ.i++; SND.move();
+  if (PZ.i >= PZ.moves.length){ pzResolvido(); return; }
+  pzMsg('Certo! Continua…', 'ok'); await dorm(550);
+  await send('/api/move', {uci: PZ.moves[PZ.i], expect: st.fen}); PZ.i++;
+  if (PZ.i >= PZ.moves.length){ pzResolvido(); return; }
+  PZ.busy = false; pzMsg('Boa. Qual é o próximo lance?', 'ok');
+}
+function pzResolvido(){
+  PZ.fim = true; PZ.busy = false; const h = pzHist(); h.done.push(PZ.p[0]); h.done = h.done.slice(-3000);
+  if (!PZ.errou) h.ok++; pzSave(h); pzStat(); SND.acorda();
+  pzMsg('✓ Resolvido! Rating ' + PZ.p[3] + (PZ.p[4] ? ' · ' + PZ.p[4].split(' ').slice(0, 3).join(', ') : ''), 'ok');
+}
+async function pzDica(){ if (PZ.fim || PZ.busy) return; const exp = PZ.moves[PZ.i];
+  if (!PZ.errou){ PZ.errou = true; const h = pzHist(); h.ko++; pzSave(h); pzStat(); }
+  sel = exp.slice(0, 2); render(null); pzMsg('Dica: mexe a peça em ' + exp.slice(0, 2) + '.'); }
+async function pzSolucao(){
+  if (PZ.fim || PZ.busy) return; PZ.busy = true;
+  if (!PZ.errou){ PZ.errou = true; const h = pzHist(); h.ko++; pzSave(h); pzStat(); }
+  while (PZ.i < PZ.moves.length){ await send('/api/move', {uci: PZ.moves[PZ.i], expect: st.fen}); SND.move(); PZ.i++; await dorm(700); }
+  PZ.fim = true; PZ.busy = false; const h = pzHist(); h.done.push(PZ.p[0]); pzSave(h); pzMsg('Esta era a solução. Rating ' + PZ.p[3] + '.');
+}
+async function pzSeguinte(){ if (PZ.busy) return; pzMsg('A carregar…'); await pzCarrega(); }
+async function pzNivel(l){ if (PZ.busy) return; PZ.nivel = l; const h = pzHist(); h.nivel = l; pzSave(h); await pzSeguinte(); }
+async function pzSair(){
+  PZ.on = false; document.body.classList.remove('puzzle'); document.getElementById('pzbar').hidden = true;
+  document.getElementById('mode').value = 'analise'; flipped = false; sel = null;
+  await send('/api/new', {}); modeChanged(); syncJogo(); render(null);
+}
+async function playUci(uci){
+  if (busy || !st || st.over) return;
+  if (!st.legal.includes(uci)) return;
+  if (PZ.on){ return pzMove(uci); }
+  busy = true;
+  await send('/api/move', {uci, expect: st.fen});
+  busy = false;
+  afterMove();
+}
+
+function afterMove(){
+  if (document.getElementById('mode').value === 'jogar') maybeEngine();
+  else analyse();
+}
+
+/* Escolha rápida (pedido do Jorge, 23/11): brancas / pretas contra o BOTKILL, ou 2 pessoas (tabuleiro livre para as duas cores, sem motor). */
+/* Ecrã sempre aceso (pedido do Jorge, 23/11): Wake Lock quando o navegador deixa (só em https); senão um vídeo mudo de 2 s em ciclo, que impede o iPhone de adormecer. Começa no primeiro toque (regra do iOS). */
+let _wl=null, _wv=null;
+async function ecraAceso(){
+  try{ if (navigator.wakeLock){ _wl = await navigator.wakeLock.request('screen'); _wl.addEventListener('release',()=>{_wl=null}); } }catch(e){}
+  if (!_wv){
+    _wv=document.createElement('video'); _wv.setAttribute('playsinline',''); _wv.setAttribute('muted',''); _wv.muted=true; _wv.loop=true;
+    _wv.style.cssText='position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none;left:0;top:0';
+    _wv.src='data:video/mp4;base64,AAAAHGZ0eXBtcDQyAAAAAWlzb21tcDQxbXA0MgAAAAFtZGF0AAAAAAAAAvgAAAA6BgUyR1ZK3FxMQz+U78URPNFDqAEAAAMAAQMAAAMAAQIAAeYACwAAAwAAAwAAECwMA4kkAQ3/////gAAAAEIluCAf3gjlTP+CzB6bUNuzFeOietABEo8M/nvv8ZJ4W4C4X4gXt2czavD6eChMQMkGAAAXlAr/+AZMI+iThpCXt+EAAAAXIeEQX8SU5E3STmZWMRi0og5gAjGuB0AAAAAUIaiChL/rLWJoCmIYcnrwACdCMvAAAAAjAajBj//dsquKmbXWRIrVY23lsc3N/ynx6xaiqEgAhWxbd0AAAAAkAajDj//dwcb8mUr5vbZXKz2YL62C4DjM7/ojgMRIAJ30W3dAAAAAFiHjIaIl/781lsIoNiETHyXIAJgFmaAAAAATIakGhL/pgRAUxDDk9eAAToRl4AAAACQBqUWJP+HFHW6XkdqHv7oCV0PJo11nX0gZS/pZUGAAZOSKkkAAAAAkAalHiT/hth1ul5Hah7+6AldDyaNdZ19IGUv6WVBgAGTkipJAAAAAFCHlMaIl/wHKBBDXJsHrAAJ0btuAAAAAESGpioS/SUsFXouvpgACdBLyAAAAIwGpyYv/2kepzaqel/dSnAWE9HUG1jRq5YKLMvYIAAkJ0IqyAAAAIwGpy4v/2kepzaqel/dSnAWE9HUG1jRq5YKLMvYIAAkJ0IqyAAAAFSHnOaIi/4dqVsQNWGzrDMAGhpC+gAAAACMBqg2L/9pHqc2qnpf3UpwFhPR1BtY0auWCizL2CAAJCdCKsgAAABQh6EBF/4dqVsQNWGzrDMAGhpC+gAAAACMBqk+L/9pHqc2qnpf3UpwFhPR1BtY0auWCizL2CAAJCdCKsgAAABQh6UhF/4dqVsQNWGzrDMAGhpC+gAAAACMBqpGL/9pHqc2qnpf3UpwFhPR1BtY0auWCizL2CAAJCdCKsgAAACQh6kxF/1AztSSPnbW7nzE2FxoRyWwe5k2Yq4qywUAFaI8m6LAAAAPSbW9vdgAAAGxtdmhkAAAAAOcqJPjnKiT4AAACWAAABLAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAA150cmFrAAAAXHRraGQAAAAB5yok+OcqJPgAAAABAAAAAAAABLAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAEAAAABAAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAASwAAAAeAABAAAAAALWbWRpYQAAACBtZGhkAAAAAOcqJPjnKiT4AAACWAAABLBVxAAAAAAAMWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABDb3JlIE1lZGlhIFZpZGVvAAAAAn1taW5mAAAAFHZtaGQAAAABAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAAAAEAAAI9c3RibAAAAKFzdHNkAAAAAAAAAAEAAACRYXZjMQAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAABAAEAASAAAAEgAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABj//wAAACdhdmNDAWQAC//hAAwnZAALrFZQw3gQYRQBAAQo7jyw/fj4AAAAAApmaWVsAQAAAAAKY2hybQAAAAAAGHN0dHMAAAAAAAAAAQAAABQAAAA8AAAAsGN0dHMAAAAAAAAAFAAAAAEAAAB4AAAAAQAAASwAAAABAAAAeAAAAAEAAAAAAAAAAQAAADwAAAABAAABLAAAAAEAAAB4AAAAAQAAAAAAAAABAAAAPAAAAAEAAAEsAAAAAQAAAHgAAAABAAAAAAAAAAEAAAA8AAAAAQAAALQAAAABAAAAPAAAAAEAAAC0AAAAAQAAADwAAAABAAAAtAAAAAEAAAA8AAAAAQAAAHgAAAAUc3RzcwAAAAAAAAABAAAAAQAAACBzZHRwAAAAACAQEBgYEBAYGBAQGBgQGBAYEBgQAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAKAAAAAQAAAGRzdHN6AAAAAAAAAAAAAAAUAAAAhAAAABsAAAAYAAAAJwAAACgAAAAaAAAAFwAAACgAAAAoAAAAGAAAABUAAAAnAAAAJwAAABkAAAAnAAAAGAAAACcAAAAYAAAAJwAAACgAAAAYc3RjbwAAAAAAAAACAAAALAAAAcs='; document.body.appendChild(_wv);
+  }
+  try{ await _wv.play(); }catch(e){}
+}
+['touchstart','click'].forEach(ev=>document.addEventListener(ev,ecraAceso,{passive:true}));
+document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible') ecraAceso(); });
+async function setJogo(k){
+  const mode=document.getElementById('mode'), side=document.getElementById('side'), auto=document.getElementById('auto');
+  if (k==='2'){            // 2 pessoas: liberta o tabuleiro, sem motor; pode ser a meio da partida
+    if (!(mode.value==='jogar' && side.value==='n')) { iniciado=false; ckReset(); }
+    mode.value='jogar'; side.value='n'; auto.checked=false; flipped=Math.random()<.5;   // 2 pessoas: a cor é aleatória
+  } else {                 // brancas/pretas: só escolhe a cor das peças NO INÍCIO. A meio da partida pergunta e recomeça.
+    const jaEscolhida = mode.value==='jogar' && auto.checked && side.value===k;
+    if (jaEscolhida) return;
+    const emCurso = partidaEmCurso();
+    if (emCurso && !(await pedirConfirma('Para jogar com as '+(k==='w'?'brancas':'pretas')+' é preciso recomeçar. Recomeçar?','Sim'))) return;
+    iniciado=false; ckReset();
+    mode.value='jogar'; side.value=k; auto.checked=true; flipped=(k==='b'); try{ localStorage.setItem('lado',k); }catch(x){}
+    document.getElementById('siderow').style.display='';
+    sel=null; lastLines=[]; renderLines();
+    if (emCurso) await send('/api/new', {}); else render(null);
+    maybeEngine(); return;
+  }
+  document.getElementById('siderow').style.display='';
+  sel=null; lastLines=[]; renderLines(); render(null);
+}
+let opcoesAbertas=false;
+function toggleOpc(){ opcoesAbertas=!opcoesAbertas; syncJogo(); }
+/* ---- setas translúcidas escolhíveis, barra de avaliação, navegar pelos lances, desistir (pedido do Jorge, 23/11) ---- */
+let arrowSel=[true,true,true], view=null, stReal=null;
+function setaTog(i){ arrowSel[i]=!arrowSel[i]; document.getElementById('st-'+i).classList.toggle('on',arrowSel[i]); refreshArrows(); }
+function evalBar(){
+  const b=document.getElementById('evalbar'), w=document.getElementById('evalw'), t=document.getElementById('evaltxt'); if(!b) return;
+  b.classList.toggle('inv', flipped);
+  if (!lastLines.length || !st){ w.style.height='50%'; t.textContent=''; return; }
+  const l=lastLines[0]; let cp;
+  if (l.cp!=null) cp=l.cp; else { const m=parseInt(String(l.score).replace('#','')); cp = m>0 ? 10000 : -10000; }
+  if (st.turn==='b') cp=-cp;                                       // a análise vem do ponto de vista de quem joga
+  const wp=50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,cp))))-1);
+  w.style.height=wp.toFixed(1)+'%';
+  t.textContent = Math.abs(cp)>=9000 ? ('mate '+(cp>0?'brancas':'pretas')) : ('avaliação '+(cp>=0?'+':'')+(cp/100).toFixed(2));
+}
+function matDiffFen(fen){ const v={p:1,n:3,b:3,r:5,q:9}; let d=0; for (const ch of fen.split(' ')[0]){ const l=ch.toLowerCase(); if(v[l]) d+= (ch===l?-1:1)*v[l]; } return {diff:d}; }
+
+function abreLances(){ const b=document.body; if (b.classList.contains('lvr') && !b.classList.contains('lfech')) { fechaLances(); return; } b.classList.add('lvr'); b.classList.remove('lfech'); }
+function fechaLances(){ document.body.classList.remove('lvr'); document.body.classList.add('lfech'); }
+function renderLances(){
+  const el=document.getElementById('lances'); if(!el) return;
+  const R=stReal||st; const sans=R&&R.sans?R.sans:[]; if(!sans.length){ el.innerHTML=''; revLeg(false); return; }
+  const cur = view===null ? sans.length : view; let t='';
+  let k=0; if (REV) while (k<REV.sans.length && k<sans.length && REV.sans[k]===sans[k]) k++;   // plies com classificação válida (mesmo prefixo)
+  const cel=(i)=>{ let c = (REV && i<k) ? REV.cls[i] : null; const liv = (c==='livro'); if (liv) c = null; if (c==='ót') c = null; /* ótimo é o normal: sem cor; «melhor» (1.º do motor) fica verde */ const q = liv ? '<span class="qs">📖</span>' : (c && c!=='bom' && c!=='ót' ? '<span class="qs">'+c+'</span>' : ''); return '<div class="mv2'+(cur===i+1?' cur':'')+(liv?' cl-liv':'')+(c?' cl-'+clsNome(c):'')+'" onclick="gotoPly('+(i+1)+')">'+sans[i]+q+'</div>'; };
+  for (let i=0;i<sans.length;i+=2){
+    t+='<div class="nn" onclick="gotoPly('+(i+1)+')">'+(i/2+1)+'.</div>';
+    t+=cel(i);
+    t+= i+1<sans.length ? cel(i+1) : '<div></div>';
+  }
+  el.innerHTML=t; if(view===null) el.scrollTop=el.scrollHeight;
+  revLeg(k>0);
+}
+/* ---- cores nas jogadas (como no Lichess): azul claro !! → verde ! → amarelo ?! → laranja ? → vermelho ??; vem da revisão do servidor, em análise ---- */
+let REV=null, _revT=null, _revBusy=false;
+function revLeg(on){ const l=document.getElementById('revleg'); if(l) l.hidden=!on; }
+function revAuto(){
+  if (document.getElementById('mode').value!=='analise' || PZ.on) return;
+  const R=stReal||st; const sans=(R&&R.sans)||[]; if (sans.length<3) return;
+  const key=sans.join(' '); if (REV && REV.key===key) return;
+  clearTimeout(_revT);
+  _revT=setTimeout(async ()=>{
+    if (_revBusy) return; _revBusy=true;
+    try{
+      const r=await fetch('/api/revisao',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"nodes":100000}'});
+      const d=await r.json(); const rv=d&&d.revisao; const R2=stReal||st; const s2=(R2&&R2.sans)||[];
+      if (rv && rv.moves && rv.moves.length===s2.length && rv.moves.every((m,i)=>m.san===s2[i])){ REV={key:s2.join(' '), sans:s2.slice(), cls:rv.moves.map(m=>m.livro?'livro':m.cls)}; renderLances(); }
+    }catch(e){}
+    _revBusy=false;
+    const R3=stReal||st; if (R3 && (!REV || REV.key!==((R3.sans||[]).join(' ')))) revAuto();
+  }, 1500);
+}
+function navPos(){ try{abAtualiza();}catch(e){} try{livroAtualiza();}catch(e){} try{renderLances();}catch(e){} try{revAuto();}catch(e){} try{syncJogo();}catch(e){}
+  const n=stReal? stReal.hist.length-1 : (st&&st.hist? st.hist.length-1:0); document.getElementById('navpos').textContent = view===null ? 'ao vivo' : ('lance '+view+' de '+n); }
+function enterView(i){
+  if (!stReal) stReal=st; const R=stReal;
+  view=i; st=Object.assign({},R,{fen:R.hist[i], lastmove:i>0?R.hucis[i-1]:null, legal:[], over:false, check:false, rei_xeque:null, result:'*', motivo:null, material:matDiffFen(R.hist[i])});
+  sel=null; render(null); lastLines=[]; renderLines(); refreshArrows(); evalBar(); navPos();
+  if (document.getElementById('mode').value!=='jogar') analyseView();
+}
+function exitView(){
+  if (view===null) return; st=stReal; stReal=null; view=null; sel=null; render(null); lastLines=[]; renderLines(); refreshArrows(); evalBar(); navPos();
+  if (document.getElementById('mode').value!=='jogar') analyse();
+}
+function nav(d){
+  const R=stReal||st; if(!R||!R.hist) return; const n=R.hist.length-1, cur=view===null?n:view, t=Math.max(0,Math.min(n,cur+d));
+  if (t===cur) return; if (t===n) exitView(); else enterView(t);
+}
+function gotoPly(i){ const R=stReal||st; if(!R||!R.hist) return; if (i>=R.hist.length-1) exitView(); else enterView(i); window.scrollTo({top:0,behavior:'smooth'}); }
+async function analyseView(){
+  const v=view; if (v===null) return;
+  document.getElementById('lines').innerHTML='<div class="thinking">a pensar…</div>';
+  let d; try{ const r=await fetch('/api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:st.fen,nodes:+document.getElementById('anodes').value,multipv:3})}); d=await r.json(); }catch(e){ return; }
+  if (view!==v) return;                                               // já mudou de posição
+  lastLines=(d.analysis&&d.analysis.lines)?d.analysis.lines:[]; renderLines(); refreshArrows(); evalBar();
+}
+async function desisto(){
+  if (!st || (stReal&&view!==null)) { exitView(); }
+  if (!st || st.over) return;
+  const jogar=document.getElementById('mode').value==='jogar', auto=document.getElementById('auto').checked, eu=mySide();
+  let lado;
+  if (jogar&&auto&&(eu==='w'||eu==='b')){
+    lado=eu;
+    if (!(await pedirConfirma('Desistir? Ganham as '+(lado==='w'?'pretas':'brancas')+'.','Sim, desisto'))) return;
+  } else {                                   // 2 pessoas / análise: escolhe-se quem desiste, não é obrigatoriamente quem tem a vez
+    const i=await pedirEscolha('Quem desiste?',['As brancas desistem','As pretas desistem']);
+    if (i<0) return; lado=i===0?'w':'b';
+  }
+  await send('/api/resign',{side:lado});
+}
+document.addEventListener('keydown',e=>{ const t=(e.target&&e.target.tagName)||''; if (/INPUT|SELECT|TEXTAREA/.test(t)) return; if (e.key==='ArrowLeft'){ nav(-1); e.preventDefault(); } else if (e.key==='ArrowRight'){ nav(1); e.preventDefault(); } });
+/* Peças capturadas em miniatura + valor em material, por baixo do tabuleiro (pedido do Jorge, 23/11). Calcula pelo FEN: o que falta em relação à posição inicial. */
+function renderCapt(){
+  const el=document.getElementById('capt'); if(!el||!st) return;
+  const ini={p:8,n:2,b:2,r:2,q:1}, val={p:1,n:3,b:3,r:5,q:9}, cnt={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}};
+  for (const ch of st.fen.split(' ')[0]){ const l=ch.toLowerCase(); if (ini[l]!==undefined) cnt[ch===l?'b':'w'][l]++; }
+  const falta=(c)=>{ const o={}; for (const k in ini) o[k]=Math.max(0,ini[k]-cnt[c][k]); return o; };
+  const fw=falta('w'), fb=falta('b');                      // fw = brancas perdidas (capturadas pelas pretas)
+  const soma=o=>Object.keys(o).reduce((a,k)=>a+o[k]*val[k],0), vw=soma(fb), vb=soma(fw);   // valor que cada lado capturou
+  const linha=(nome,perdidas,cor,v,contra)=>{ let h=''; for (const k of ['q','r','b','n','p']) for (let i=0;i<perdidas[k];i++) h+='<img src="/pedra/'+cor+k.toUpperCase()+'.png" alt="">';
+    return '<div class="cl"><span class="nm">'+nome+'</span>'+h+(v>contra?'<span class="mv">+'+(v-contra)+'</span>':'')+'</div>'; };
+  el.innerHTML = linha('brancas',fb,'b',vw,vb) + linha('pretas',fw,'w',vb,vw);
+}
+function clsNome(c){ return {'!!':'mel','!':'ex','★':'bst','ót':'ot','bom':'bom','?!':'imp','?':'er','✕':'ms','??':'ga'}[c]; }
+async function analisarPartida(){
+  document.getElementById('mode').value='analise'; opcoesAbertas=true; modeChanged(); syncJogo();
+  const R=document.getElementById('revisao'); R.innerHTML='<div class="res bkspin"><div class="bkq"><i></i><i></i><i></i><i></i></div><div>A analisar a partida lance a lance…<br><small style="color:var(--dim)">pode demorar um minuto</small></div></div>';
+  R.scrollIntoView({behavior:'smooth'});
+  let d; try{ const r=await fetch('/api/revisao',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"nodes":120000}'}); d=await r.json(); }catch(e){ R.innerHTML='<div class="res">Erro na análise.</div>'; return; }
+  if (d.error||!d.revisao){ R.innerHTML='<div class="res">Erro na análise: '+(d.error||'sem dados')+'</div>'; return; }
+  const rv=d.revisao, ro=rv.resumo; try{ const _s=((stReal||st).sans)||[]; if (rv.moves.length===_s.length) { REV={key:_s.join(' '), sans:_s.slice(), cls:rv.moves.map(m=>m.livro?'livro':m.cls)}; renderLances(); } }catch(e){} if(!rv.moves.length){ R.innerHTML='<div class="res">Ainda não há lances.</div>'; return; }
+  const nomes=[['!!','!! brilhante'],['!','! excelente'],['★','★ melhor'],['bom','bom'],['?!','?! imprecisão'],['?','? erro'],['✕','✕ chance perdida'],['??','?? gafe']];
+  let t='<div class="res"><table><tr><th></th><th>brancas</th><th>pretas</th></tr>';
+  const cnt=(lado,k)=>rv.moves.filter(m=>m.side===lado && !m.livro && (m.cls===k || (k==='bom' && m.cls==='ót'))).length;
+  const nl=lado=>rv.moves.filter(m=>m.side===lado && m.livro).length;
+  /* 29/11: clicar num número leva ao primeiro lance dessa categoria e desse lado */
+  const cel=(f,n)=>{ const m=rv.moves.find(f); return (n && m) ? '<td style="cursor:pointer;text-decoration:underline;text-underline-offset:3px" onclick="gotoPly('+(rv.moves.indexOf(m)+1)+')">'+n+'</td>' : '<td>'+n+'</td>'; };
+  const fk=(lado,k)=>m=>m.side===lado && !m.livro && (m.cls===k || (k==='bom' && m.cls==='ót')), fl=lado=>m=>m.side===lado && m.livro;
+  for (const [k,n] of nomes){ if (k==='?!' && (nl('w')||nl('b'))) t+='<tr><td class="cl-liv">📖 livro (teoria)</td>'+cel(fl('w'),nl('w'))+cel(fl('b'),nl('b'))+'</tr>';   /* livro entre «bom» e «imprecisão» */
+    t+='<tr><td class="cl-'+clsNome(k)+'">'+n+'</td>'+cel(fk('w',k),cnt('w',k))+cel(fk('b',k),cnt('b',k))+'</tr>'; }
+  t+='<tr><td>precisão</td><td>'+(ro.w.prec??'—')+'%</td><td>'+(ro.b.prec??'—')+'%</td></tr></table></div>';
+  R.innerHTML=t;
+}
+let _prontoAntes=false, _claroAntes=false, _entraT=null;
+/* ---- relógios, como no Lichess: ritmo base+incremento; corre para quem tem a vez, pára no claro (pausa) e no fim ---- */
+let CK = {on:false, w:0, b:0, inc:0, last:0, ply:0, side:'w', flag:null, base:0, bip:{w:false,b:false}};
+/* ---- modo BOTKILL (personalização): off | voz | legendas | cine. O cine não existe em ritmos com menos de 5 min de base. ---- */
+function bkBaseMin(){ const v=(document.getElementById('tc')||{}).value||'0'; if(v==='0') return 999; return parseFloat(v.split('+')[0])||0; }
+function bkCineOk(){ return bkBaseMin()>=5; }
+function bkModoEfetivo(){ const m=(document.getElementById('bkmodo')||{}).value||'off'; return (m==='cine') ? 'legendas' : m; }  /* cine em desenvolvimento nesta versão: cai para voz + legendas */
+function bkModoNota(){ const n=document.getElementById('notabk'); if(!n) return; const m=(document.getElementById('bkmodo')||{}).value||'off'; const op=document.querySelector('#bkmodo option[value="cine"]'); if(op) op.disabled=!bkCineOk() && false; n.textContent=(m==='cine') ? 'O modo cine está em desenvolvimento: por agora usa voz + legendas.' : ''; }
+function bkModoGuarda(){ try{ localStorage.setItem('bk_modo', document.getElementById('bkmodo').value); }catch(x){} bkModoNota(); }
+function bkModoCarrega(){ try{ const v=localStorage.getItem('bk_modo'); const s=document.getElementById('bkmodo'); if(v && v!=='cine' && [...s.options].some(o=>o.value===v)) s.value=v; }catch(x){} bkModoNota(); }
+/* ---- modo BOTKILL voz: voz do Jorge em /vozes/. Só depois de lances do jogador (não do motor) e no fim da partida. ---- */
+let _bkAudio=null, _bkSeq=0, _bkFimKey=null, _bkUlt=null, _bkAnim=null;
+const BK_COR={B:'#47c154',E:'#6a70ff',R:'#00c0b2',Q:'#00c0b2',F:'#f2c230',N:'#c8ccd4'};
+function bkLimpa(){ try{ if(_bkAudio){ _bkAudio.pause(); _bkAudio=null; } }catch(e){} _bkSeq++; const l=document.getElementById('bkltr'); if(l) l.style.opacity=0; try{ if(_bkAnim){ _bkAnim.cancel(); _bkAnim=null; } const c=document.getElementById('bkclip'); if(c) c.style.opacity=0; const v=document.getElementById('bkvid'); if(v){ v.pause(); } }catch(e){} }
+/* voz do ficheiro (modo voz e voz + legendas); no modo legendas mostra também as letras coloridas ao centro, só enquanto a voz fala */
+function bkVoz(lista, texto, cor, forca){ const modo=bkModoEfetivo(); if(modo==='off') return; try{ bkLimpa(); const tk=_bkSeq; const l=document.getElementById('bkltr');
+  const mostra=()=>{ if((modo==='legendas'||forca) && texto && tk===_bkSeq){ l.textContent=texto; l.style.color=cor||'#fff'; l.style.opacity=.75; } }; const esconde=()=>{ if(tk===_bkSeq) l.style.opacity=0; };
+  if(!lista||!lista.length){ mostra(); setTimeout(esconde,1200); return; }
+  let k=0; const go=()=>{ if(tk!==_bkSeq) return; if(k>=lista.length){ esconde(); return; } const a=new Audio('/vozes/'+encodeURIComponent(lista[k++])+'.mp3'); _bkAudio=a; a.onended=go; a.onerror=esconde;
+    a.play().then(()=>{ mostra(); try{ dlog('bk tocou '+lista[k-1]); }catch(x){} }).catch(er=>{ mostra(); setTimeout(esconde,1500); try{ dlog('bk play falhou '+er); }catch(x){} }); }; go(); }catch(e){} }
+/* modo cine: vídeo por cima do tabuleiro (faixa central), com o som do próprio vídeo; fade de 0,2 s */
+function bkCine(n){ try{ bkLimpa(); const c=document.getElementById('bkclip'), v=document.getElementById('bkvid'); v.src='/clips/clip'+n+'.mp4'; v.currentTime=0; v.muted=false;
+  const T=3.3, D=3.1; c.style.opacity=0; _bkAnim=c.animate([{opacity:0},{opacity:1,offset:.03},{opacity:1,offset:D/T},{opacity:0}],{duration:T*1000,fill:'forwards'});
+  v.play().then(()=>{ try{ dlog('bk cine tocou clip'+n); }catch(x){} }).catch(()=>{ v.muted=true; v.play().catch(()=>{}); try{ dlog('bk cine sem som (bloqueado) clip'+n); }catch(x){} }); }catch(e){} }
+const BK_TXT={B:['BEST MOVE','BEST MOVE'],E:['EXCELENTE','EXCELLENT'],R:['BRILLIANT','BRILLIANT'],Q:[null,'QUEEN']};
+/* Rotação do cine: um clip não repete antes de passar um intervalo (Best move 6 lances, Excellent 3, Brilliant 1); se não houver clip livre, só voz + legendas. */
+let _bkEv=0; const _bkUsado={}, BK_COOL={B:6,E:3,R:1,Q:0};
+function bkEscolhe(m){ const L=m.clips||[]; if(!L.length) return null; const cool=BK_COOL[m.nivel]||0;
+  let pool=L.filter(n=>n!==_bkUlt && (_bkUsado[n]===undefined || _bkEv-_bkUsado[n]>cool)); if(!pool.length) return null;
+  const n=pool[Math.floor(Math.random()*pool.length)]; _bkUlt=n; _bkUsado[n]=_bkEv; return n; }
+async function bkLance(){ try{ dlog('bk lance modo='+(document.getElementById('bkmodo')||{}).value+' efetivo='+bkModoEfetivo()); }catch(e){} if(bkModoEfetivo()==='off' || !st) return; const fen0=st.fen;
+  try{ const r=await fetch('/api/ultimo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nodes:60000,expect:fen0})}); const d=await r.json();
+    if(st && st.over) return; const m=d&&d.revisao&&d.revisao.moves&&d.revisao.moves[0]; if(!m) return;
+    if(m.livro || (m.ply && m.ply<=6)){ try{ dlog('bk livro/abertura san='+m.san+' ply='+m.ply+' cls='+m.cls+' (sem voz)'); }catch(e){} return; }
+    const niv=m.nivel; try{ dlog('bk cls='+m.cls+' san='+m.san+' nivel='+(niv||'-')+' clips='+(m.clips||[]).join(',')); }catch(e){} if(!niv) return;
+    const modo=bkModoEfetivo();
+    _bkEv++;
+    if(modo==='cine'){ const n=bkEscolhe(m); if(n){ bkCine(n); return; } try{ dlog('bk cine sem clip livre: so voz'); }catch(x){} const t0=BK_TXT[niv]; if(t0) bkVoz(t0[0]?[t0[0]]:null, t0[1], BK_COR[niv], true); return; }
+    const t=BK_TXT[niv]; if(!t) return; bkVoz(t[0]?[t[0]]:null, t[1], BK_COR[niv]); }catch(e){ try{ dlog('bk erro '+e); }catch(x){} } }
+const BK_FIM={F1A:3,F1P:4,F3A:6,F3P:7,F5:11};
+function bkFim(r,mot){ const modo=bkModoEfetivo(); if(modo==='off') return; const key=((st&&st.hist)?st.hist.length:0)+'|'+r+'|'+mot; if(_bkFimKey===key) return; _bkFimKey=key;
+  const tempo=(mot==='tempo esgotado'), mate=/xeque-mate/.test(mot), afog=/afogado/.test(mot), emp=(r==='1/2-1/2');
+  if(modo==='cine'){ let id=null; if(tempo) id=(r==='1-0'?'F3A':'F3P'); else if(mate) id=(r==='1-0'?'F1A':'F1P'); else if(afog||emp) id='F5'; if(id) bkCine(BK_FIM[id]); return; }
+  if(tempo) bkVoz([r==='1-0'?'WHITE WINS':'BLACK WINS','Times_Up'], (r==='1-0'?'WHITE WINS':'BLACK WINS')+' · TIME\'S UP', BK_COR.F);
+  else if(mate) bkVoz(['CHECKMATE'],'CHECKMATE',BK_COR.F); else if(afog) bkVoz(['STALEMATE'],'STALEMATE',BK_COR.N); else if(emp) bkVoz(['DRAW'],'DRAW',BK_COR.N); }
+function tcGuarda(){ try{ localStorage.setItem('tc_pref', document.getElementById('tc').value); }catch(x){} tcIcone(); bkModoNota(); }
+function tcIcone(){ const b=document.getElementById('btn-tc'); if(b) b.classList.toggle('on', document.getElementById('tc').value!=='0'); }
+function tcAbre(){
+  if (document.body.classList.contains('pronto')) return;      // a meio da partida o ritmo não muda
+  const atual=document.getElementById('tc').value;
+  const grupos=[['Sem relógio',['0']],['Bala',['1+0','2+1']],['Blitz',['3+0','3+2','5+0','5+3']],['Rápida',['10+0','10+5','15+10']],['Clássica',['30+0','30+20']]];
+  document.getElementById('tclista').innerHTML=grupos.map(([n,l])=>'<div class="tcg">'+n+'</div><div class="tcl">'+l.map(v=>'<button class="'+(v===atual?'sel':'')+'" onclick="tcEscolhe(\''+v+'\')">'+(v==='0'?'sem relógio':v)+'</button>').join('')+'</div>').join('');
+  document.getElementById('tcpop').hidden=false;
+}
+let _seedT=0;
+function seedAbre(e){
+  const t=Date.now(); if (t-_seedT<500){ e.preventDefault(); return; } _seedT=t;
+  e.preventDefault();
+  const sel=document.getElementById('seed');
+  document.getElementById('seedlista').innerHTML=[...sel.options].filter(o=>o.value!=='start').map(o=>{
+    const largo=(o.value.startsWith('__names'))?' largo':'';
+    return '<button class="'+largo.trim()+'" onclick="seedEscolhe(\''+o.value.replace(/'/g,"\\'")+'\')">'+o.textContent+'</button>'; }).join('');
+  document.getElementById('seedpop').hidden=false;
+}
+function cfgAbre(){ document.getElementById('cfgpop').hidden=false; }
+function cfgFecha(){ document.getElementById('cfgpop').hidden=true; }
+function seedFecha(){ document.getElementById('seedpop').hidden=true; }
+function seedEscolhe(v){ const sel=document.getElementById('seed'); sel.value=v; seedFecha(); newFrom(); }
+function fenAbre(){ const t=document.getElementById('fentxt'); t.value=''; document.getElementById('fenmsg').textContent=''; document.getElementById('fenpop').hidden=false; setTimeout(()=>t.focus(),50); }
+function fenFecha(){ document.getElementById('fenpop').hidden=true; }
+async function fenCola(){
+  const t=document.getElementById('fentxt'), m=document.getElementById('fenmsg');
+  try{ if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext){ t.value=(await navigator.clipboard.readText()).trim(); m.textContent=''; return; } }catch(e){}
+  t.focus(); m.style.color='#aeb6c4'; m.textContent='Toca e mantém premido na caixa e escolhe «Colar».';   // sem HTTPS o iPhone não deixa a página ler a cópia
+}
+function fenValido(f){
+  const p=f.trim().split(/\s+/); if (p.length<2) return false; const r=p[0].split('/'); if (r.length!==8) return false;
+  return r.every(x=>{ let n=0; for (const c of x){ if (/[1-8]/.test(c)) n+=+c; else if (/[pnbrqkPNBRQK]/.test(c)) n++; else return false; } return n===8; }) && /^[wb]$/.test(p[1]);
+}
+async function fenCarrega(){
+  const t=document.getElementById('fentxt'), m=document.getElementById('fenmsg'), f=t.value.trim();
+  m.style.color='#ff8a8a';
+  if (!fenValido(f)){ m.textContent='Isto não parece um FEN válido (8 filas separadas por /, e w ou b).'; return; }
+  fenFecha(); document.getElementById('fen').value=f; newFen();
+}
+function tcFecha(){ document.getElementById('tcpop').hidden=true; }
+function tcEscolhe(v){ document.getElementById('tc').value=v; tcGuarda(); tcFecha(); }
+function ckFmt(ms){
+  ms = Math.max(0, ms); const s = ms/1000;
+  if (s < 10) return '0:0' + s.toFixed(1);
+  const t = Math.floor(s), h = Math.floor(t/3600), m = Math.floor((t%3600)/60), ss = t%60;
+  return h ? h+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0') : m+':'+String(ss).padStart(2,'0');
+}
+function ckReset(){ CK = {on:false, w:0, b:0, inc:0, last:0, ply:0, side:'w', flag:null, base:0, bip:{w:false,b:false}}; document.body.classList.remove('relogio'); }
+function ckStart(){
+  const v = document.getElementById('tc').value; CK.flag = null;
+  if (v === '0'){ ckReset(); return; }
+  const [m, i] = v.split('+').map(Number);
+  CK = {on:true, w:m*60000, b:m*60000, inc:(i||0)*1000, last:performance.now(), ply:(st&&st.hist?st.hist.length:0), side:st?st.turn:'w', flag:null, base:m*60000, bip:{w:m*60000<=60000, b:m*60000<=60000}};
+  document.body.classList.add('relogio'); ckDraw();
+}
+function ckDraw(){
+  if (!document.body.classList.contains('relogio')) return;
+  const topo = flipped ? 'w' : 'b', baixo = flipped ? 'b' : 'w';
+  const nome = c => { const e = (document.getElementById('side')||{}).value; const mode = document.getElementById('mode').value;
+    if (mode==='jogar' && (e==='w'||e==='b')) return c===e ? 'tu' : 'BOTKILL'; return c==='w' ? 'brancas' : 'pretas'; };
+  for (const [id, c] of [['clk-top', topo], ['clk-bot', baixo]]){
+    const el = document.getElementById(id); const _d = (st&&st.material&&typeof st.material.diff==='number') ? (c==='w'?st.material.diff:-st.material.diff) : 0; const _n = el.querySelector('.nm'); _n.textContent = nome(c); if (_d>0){ const s=document.createElement('span'); s.className='mv'; s.textContent=' +'+_d; _n.appendChild(s); }
+    el.querySelector('.t').textContent = ckFmt(CK[c]);
+    el.classList.toggle('on', CK.on && !(st&&st.over) && st && st.turn === c);
+    el.classList.toggle('low', CK[c] <= (CK.base > 60000 ? 60000 : 10000));
+  }
+}
+function ckTick(){
+  const now = performance.now();
+  if (!CK.on || !st){ CK.last = now; ckDraw(); return; }
+  const B = document.body.classList, ply = st.hist ? st.hist.length : 0;
+  if (ply !== CK.ply){ if (ply === CK.ply + 1 && CK.ply >= 2) CK[CK.side] += CK.inc; CK.ply = ply; }
+  CK.side = st.turn;
+  const corre = ply >= 2 && B.contains('pronto') && !B.contains('claro') && !B.contains('entrando') && !st.over;
+  const dt = now - CK.last; CK.last = now;
+  if (corre){
+    CK[CK.side] -= dt;
+    if (CK[CK.side] <= 60000 && !CK.bip[CK.side]){ CK.bip[CK.side] = true; SND.bip(); }
+    if (CK[CK.side] <= 0){ const lado = CK.side; CK[lado] = 0; CK.flag = lado; CK.on = false; ckDraw(); send('/api/resign', {side: lado}); return; }
+  }
+  ckDraw();
+}
+setInterval(ckTick, 100);
+function atualizaPronto(){
+  if (document.body.classList.contains('puzzle')){ document.body.classList.remove('preparar','pronto','entrando','claro'); _prontoAntes=false; return; }
+  if (st && st.over) iniciado=false;
+  const _j=document.getElementById('mode').value==='jogar', sd=document.getElementById('side').value;
+  const ov=['escolhacor','confirma'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden;});
+  document.body.classList.toggle('preparar', _j && (sd==='w'||sd==='b'||sd==='n') && !!st && !st.over && !iniciado);
+  const _p = _j && iniciado && (sd==='w'||sd==='b'||sd==='n') && !!st && !st.over && !ov && !opcoesAbertas && !document.body.classList.contains('treino');
+  document.body.classList.toggle('pronto', _p);
+  if (_p && !_prontoAntes){
+    document.body.classList.add('entrando'); SND.entra();
+    clearTimeout(_entraT); _entraT=setTimeout(()=>{ document.body.classList.remove('entrando'); SND.escurece(); }, 1000);
+  }
+  if (!_p && _prontoAntes){ clearTimeout(_entraT); document.body.classList.remove('entrando'); }
+  _prontoAntes=_p;
+}
+setInterval(atualizaPronto,250);
+setInterval(()=>{ const l=document.getElementById('last'); if(l) l.classList.toggle('vazio', l.textContent.trim()==='—'||l.textContent.trim()===''); },300);
+// escuro: os botões não funcionam; um toque em qualquer sítio fora do tabuleiro clareia (e só clareia)
+document.getElementById('veu').addEventListener('click', e => { const B=document.body;
+  /* 26/11: no iPhone o véu ficava POR CIMA do tabuleiro e engolia os lances; um toque dentro do tabuleiro passa para a casa por baixo */
+  const bd=document.getElementById('board').getBoundingClientRect();
+  if (e.clientX>=bd.left && e.clientX<=bd.right && e.clientY>=bd.top && e.clientY<=bd.bottom){
+    const q=document.elementsFromPoint(e.clientX,e.clientY).find(el=>el.classList&&el.classList.contains('sq'));
+    dlog('veu->casa '+(q?'ok':'nada')+' '+Math.round(e.clientX)+','+Math.round(e.clientY));
+    e.preventDefault(); e.stopPropagation(); if (q && q.onclick) q.onclick(); return;
+  }
+  if(B.classList.contains('pronto')&&!B.classList.contains('claro')){ B.classList.add('claro'); e.preventDefault(); e.stopPropagation(); } });
+new MutationObserver(()=>{ const c=document.body.classList; if(!c.contains('pronto') && c.contains('claro')) c.remove('claro');
+  const cl=c.contains('claro'); if(cl!==_claroAntes){ _claroAntes=cl; if(c.contains('pronto')){ (cl?SND.acorda:SND.escurece)(); if(!cl) maybeEngine(); } } }).observe(document.body,{attributes:true,attributeFilter:['class']});
+async function iniciar(){
+  /* 29/11 (Jorge): «iniciar partida» com lances já feitos = quer OUTRA partida, já, com o quadro ao meio e o resto escurecido. Recomeça da mesma posição de partida. */
+  try{ if (st && st.hist && st.hist.length>1){
+    const f0=st.hist[0]; ckReset(); sel=null; lastLines=[]; try{ renderLines(); }catch(e){}
+    await send('/api/new', /^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w KQkq/.test(f0) ? {} : {fen:f0});
+    try{ render(null); }catch(e){} } }catch(e){ try{ dlog('iniciar novo erro '+e); }catch(x){} }
+  iniciado=true; ckStart(); atualizaPronto(); await maybeEngine(); }
+function syncJogo(){
+  const _j=document.getElementById('mode').value==='jogar';
+  document.body.classList.toggle('limpo', _j);
+  if (_j) { try{ refreshArrows(); }catch(e){} }
+  document.body.classList.toggle('opcoes', _j && opcoesAbertas);
+  document.body.classList.toggle('doispessoas', _j && document.getElementById('side').value==='n');
+  atualizaPronto();
+  document.body.classList.toggle('fimj', _j && !!(st && st.over));
+  if (!(st && st.over)) document.body.classList.remove('lfech');
+  { const _R=stReal||st; document.body.classList.toggle('navok', !_j || !!(_R && _R.over)); }
+  document.getElementById('jogobtns').classList.toggle('emcurso', partidaEmCurso());
+  const jogar=document.getElementById('mode').value==='jogar', side=document.getElementById('side').value, auto=document.getElementById('auto').checked;
+  const k = !jogar ? '' : (!auto ? '2' : (side==='w'||side==='b' ? side : ''));
+  for (const x of ['w','b','2']) document.getElementById('jg-'+x).classList.toggle('on', x===k);
+}
+async function entraJogar(){
+  const sd=document.getElementById('side').value; iniciado=false; ckReset();
+  await setJogo(sd==='b'?'b':'w'); syncJogo(); atualizaPronto();
+}
+function saiJogar(){
+  TREINO = null; document.getElementById('mode').value='analise'; iniciado=false; ckReset(); flipped=false; sel=null;
+  modeChanged(); syncJogo(); atualizaPronto(); render(null);
+}
+function modeChanged(){
+  const jogar = document.getElementById('mode').value === 'jogar';
+  document.getElementById('siderow').style.display = jogar ? '' : 'none';
+  lastLines = []; renderLines(); refreshArrows(); syncJogo();
+  if (jogar) maybeEngine(); else analyse();
+}
+
+/* Confirmação NO MEIO do tabuleiro (pedido do Jorge, 22/11): nova partida / carregar posição só depois de perguntar, se há partida em curso. */
+let _confB=null;
+function pedirEscolha(pergunta, labels){
+  return new Promise(res => {
+    const c=document.getElementById('confirma'), b=c.querySelector('.b'); if(_confB===null) _confB=b.innerHTML;
+    document.getElementById('confirma-q').textContent=pergunta; b.innerHTML='';
+    const fim=i=>{ c.hidden=true; b.innerHTML=_confB; res(i); };
+    labels.forEach((l,i)=>{ const x=document.createElement('button'); x.textContent=l; if(i===0) x.className='primary'; x.onclick=()=>fim(i); b.appendChild(x); });
+    const n=document.createElement('button'); n.textContent='Cancelar'; n.onclick=()=>fim(-1); b.appendChild(n);
+    c.hidden=false;
+  });
+}
+function pedirConfirma(pergunta, sim){
+  return new Promise(res => {
+    const c = document.getElementById('confirma');
+    document.getElementById('confirma-q').textContent = pergunta;
+    document.getElementById('confirma-sim').textContent = sim || 'Sim, recomeçar';
+    const fim = ok => { c.hidden = true; res(ok); };
+    document.getElementById('confirma-sim').onclick = () => fim(true);
+    document.getElementById('confirma-nao').onclick = () => fim(false);
+    c.hidden = false;
+  });
+}
+function partidaEmCurso(){ return !!(st && !st.over && st.lastmove); }
+async function confirmAbandon(o){
+  if (!partidaEmCurso()) return true;
+  return pedirConfirma(o === 'recomeçar' ? 'Quer mesmo recomeçar?' : 'Quer mesmo abandonar esta partida para ' + o + '?', 'Sim');
+}
+let seedAtual = -1;   // índice da posição de treino escolhida (-1 = partida normal)
+function escolheCor(pergunta, comAleatorio){
+  return new Promise(res => {
+    const c = document.getElementById('escolhacor');
+    document.getElementById('ec-q').textContent = pergunta || 'Jogas com que cor?';
+    document.getElementById('ec-r').hidden = !comAleatorio;
+    c.querySelectorAll('button').forEach(b => b.onclick = () => { c.hidden = true; res(b.dataset.k); });
+    c.hidden = false;
+  });
+}
+async function newGame(){
+  if (!(await confirmAbandon('recomeçar'))) return;
+  TREINO = null; ABHINT = null; iniciado=false; ckReset(); document.body.classList.remove('pronto','claro','entrando'); _prontoAntes=false; atualizaPronto();
+  if (document.getElementById('side').value==='n') flipped=Math.random()<.5;
+  if (seedAtual >= 0 && st && st.seeds){          // vinda de uma posição escolhida: «nova partida» passa à seguinte da lista (mesma cor)
+    const i = (seedAtual + 1) % st.seeds.length;
+    await send('/api/new', {seed: st.seeds[i]});
+    seedAtual = i === 0 ? -1 : i;
+  } else await send('/api/new', {});
+  maybeEngine();
+}
+async function newFrom(){
+  const s = document.getElementById('seed'), nome = s.value;
+  if (nome === '__puzzle'){ s.selectedIndex = -1; pzStart(); return; }
+  if (nome === '__names'){ s.selectedIndex = -1; trainerStart(false); return; }
+  if (nome === '__names_hard'){ s.selectedIndex = -1; trainerStart(true); return; }
+  if (!(await confirmAbandon('carregar outra posição'))){ s.selectedIndex = -1; return; }
+  iniciado=false; ckReset();
+  await send('/api/new', {seed: nome});
+  if (nome === 'start'){ seedAtual = -1; s.selectedIndex = -1; maybeEngine(); return; }
+  seedAtual = st.seeds.indexOf(nome); s.selectedIndex = -1;
+  const k = await escolheCor('Jogas com que cor?', false);
+  await setJogo(k); maybeEngine();
+}
+
+/* ---- treino «names»: 1 minuto a clicar na casa que aparece no meio do tabuleiro (pedido do Jorge, 23/11) ---- */
+let NT = null;
+const $id = i => document.getElementById(i);
+async function trainerStart(dificil){
+  if (partidaEmCurso() && !(await pedirConfirma('Quer mesmo abandonar esta partida para treinar as casas?', 'Sim'))) return;
+  const k = await escolheCor('Treino de casas — vês o tabuleiro com que cor?', true);
+  trainerRun(k, !!dificil);
+}
+function trainerNovoAlvo(){
+  const T = NT; let sq;
+  do { sq = 'abcdefgh'[Math.floor(Math.random()*8)] + (1+Math.floor(Math.random()*8)); } while (sq === T.alvo);
+  T.alvo = sq; const nf = T.k === 'b' || (T.k === 'r' && Math.random() < .5);
+  const mudou = nf !== T.flip; T.flip = nf; return mudou;
+}
+function trainerGrid(){
+  const g = $id('nm-grid'); const T = NT; let h = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++){
+    const f = T.flip ? 7-c : c, rk = T.flip ? r : 7-r;
+    h += '<div class="sq ' + (((f+rk)%2===0) ? 'd' : 'l') + '" data-sq="' + 'abcdefgh'[f] + (rk+1) + '" style="--bx:' + (f/7*100) + '%;--by:' + ((7-rk)/7*100) + '%">'
+      + '</div>';
+  }
+  g.innerHTML = h;
+  let nr = '', nf = ''; for (let i = 0; i < 8; i++){ nr += '<div>' + (T.flip ? i+1 : 8-i) + '</div>'; nf += '<div>' + 'abcdefgh'[T.flip ? 7-i : i] + '</div>'; }
+  $id('nm-ranks').innerHTML = nr; $id('nm-files').innerHTML = nf;
+  g.querySelectorAll('.sq').forEach(d => d.onclick = () => trainerClick(d));
+}
+function trainerMostra(){
+  const a = $id('nm-alvo'); a.textContent = NT.alvo; a.classList.remove('mostra'); void a.offsetWidth; a.classList.add('mostra');
+}
+function trainerRun(k, dificil){
+  trainerSair(true);
+  const el = $id('names'); el.hidden = false; el.classList.toggle('dificil', !!dificil); document.body.classList.add('treino');
+  NT = {k, hard: !!dificil, t0: Date.now(), dur: 60000, alvo: null, flip: false, ok: {w:0,b:0}, err: {w:0,b:0}, lock: false, fim: false};
+  el.innerHTML = '<div id="nm-bar"><span id="nm-t">60</span><span id="nm-s">certas 0</span><span class="sp"></span><button onclick="trainerSair()">✕</button><div id="nm-prog"></div></div><div id="nm-grid"></div><div id="nm-ranks"></div><div id="nm-files"></div><div id="nm-alvo"></div>';
+  trainerNovoAlvo(); trainerGrid(); trainerMostra();
+  NT.iv = setInterval(() => {
+    const rest = NT.dur - (Date.now() - NT.t0);
+    if (rest <= 0){ trainerFim(); return; }
+    $id('nm-t').textContent = Math.ceil(rest/1000); $id('nm-prog').style.width = (rest/NT.dur*100) + '%';
+  }, 100);
+}
+function trainerClick(d){
+  const T = NT; if (!T || T.fim || T.lock) return;
+  const cor = T.flip ? 'b' : 'w';
+  if (d.dataset.sq === T.alvo){
+    T.ok[cor]++; $id('nm-s').textContent = 'certas ' + (T.ok.w + T.ok.b);
+    d.classList.add('ok'); T.lock = true;
+    const mudou = trainerNovoAlvo();
+    setTimeout(() => { if (NT !== T || T.fim) return; T.lock = false; if (mudou) trainerGrid(); else d.classList.remove('ok'); trainerMostra(); }, 180);
+  } else {
+    T.err[cor]++; d.classList.add('ko'); setTimeout(() => d.classList.remove('ko'), 300); trainerMostra();
+  }
+}
+function trainerSair(silencio){
+  if (NT && NT.iv) clearInterval(NT.iv);
+  const el = $id('names'); el.hidden = true; el.innerHTML = ''; el.classList.remove('resultado'); document.body.classList.remove('treino');
+  if (!silencio){ NT = null; try{ render(null); }catch(e){} }
+}
+function trainerFim(){
+  const T = NT; T.fim = true; clearInterval(T.iv);
+  const total = T.ok.w + T.ok.b, e = T.err.w + T.err.b;
+  let H = []; try{ H = JSON.parse(localStorage.getItem('nm_hist') || '[]'); }catch(x){}
+  H.push({t: Date.now(), k: T.k, total, w: T.ok.w, b: T.ok.b, ew: T.err.w, eb: T.err.b}); H = H.slice(-60);
+  try{ localStorage.setItem('nm_hist', JSON.stringify(H)); }catch(x){}
+  const L = (nome, o, er) => '<div class="l"><b>' + nome + '</b>: ' + o + ' certas · ' + er + ' erros</div>';
+  let t = '<div id="nm-res"><div>Tempo!</div><div class="big">' + total + '</div><div class="l">casas certas em 1 minuto · ' + e + ' erros</div>';
+  if (T.k !== 'b') t += L('Brancas', T.ok.w, T.err.w);
+  if (T.k !== 'w') t += L('Pretas', T.ok.b, T.err.b);
+  const ult = H.slice(-20), n = ult.length;
+  const mm = ult.map((_, i) => { const a = ult.slice(Math.max(0, i-2), i+1); return a.reduce((s2, x) => s2 + x.total, 0) / a.length; });
+  const mx = Math.max(10, ...ult.map(x => x.total)) * 1.15, W = 320, Ht = 150, px = i => 20 + (n < 2 ? 140 : i * (W-40) / (n-1)), py = v => Ht - 18 - v / mx * (Ht-36);
+  const geral = H.reduce((s2, x) => s2 + x.total, 0) / H.length;
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + Ht + '">';
+  for (let g = 0; g <= 4; g++){ const v = mx * g / 4; svg += '<line x1="20" x2="' + (W-20) + '" y1="' + py(v) + '" y2="' + py(v) + '" stroke="#2a2f3b"/><text x="2" y="' + (py(v)+3) + '" fill="#8b93a3" font-size="9">' + Math.round(v) + '</text>'; }
+  svg += '<line x1="20" x2="' + (W-20) + '" y1="' + py(geral) + '" y2="' + py(geral) + '" stroke="#8b93a3" stroke-dasharray="3 3"/>';
+  svg += '<polyline fill="none" stroke="#5b9cf0" stroke-width="2" opacity=".6" points="' + ult.map((x, i) => px(i) + ',' + py(x.total)).join(' ') + '"/>';
+  svg += '<polyline fill="none" stroke="#e8c24a" stroke-width="3" points="' + mm.map((v, i) => px(i) + ',' + py(v)).join(' ') + '"/>';
+  ult.forEach((x, i) => { svg += '<circle cx="' + px(i) + '" cy="' + py(x.total) + '" r="' + (i === n-1 ? 5 : 3) + '" fill="' + (i === n-1 ? '#fff' : '#5b9cf0') + '"/>'; });
+  svg += '</svg>';
+  let tend = 'Ainda poucos treinos para ver tendência.';
+  if (H.length >= 2){
+    const rec = H.slice(-3), ant = H.slice(-6, -3), mr = rec.reduce((s2, x) => s2 + x.total, 0) / rec.length;
+    const ma = ant.length ? ant.reduce((s2, x) => s2 + x.total, 0) / ant.length : H[0].total, d = mr - ma;
+    tend = Math.abs(d) < 1 ? '→ média estável' : (d > 0 ? '↑ média a subir (+' + d.toFixed(1) + ')' : '↓ média a descer (' + d.toFixed(1) + ')');
+  }
+  t += svg + '<div class="l" style="font-size:12px;opacity:.8">azul = cada treino · amarelo = média móvel (3) · tracejado = média geral ' + geral.toFixed(1) + '</div><div class="tend">' + tend + ' · ' + H.length + ' treinos</div>';
+  t += '<div class="b" style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="primary" onclick="trainerRun(NT.k, NT.hard)">outra vez</button><button onclick="trainerSair()">sair</button></div></div>';
+  $id('names').innerHTML = t; $id('names').classList.add('resultado');
+}
+async function newFen(){
+  if (await confirmAbandon('carregar este FEN'))
+    iniciado=false; ckReset(); send('/api/new', {fen:document.getElementById('fen').value}).then(maybeEngine);
+}
+function copyFen(){
+  const txt = st.fen; let ok = false;
+  try{
+    const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';      // 16px: o iOS não faz zoom nem ignora
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length);
+    ok = document.execCommand('copy'); document.body.removeChild(ta);
+  }catch(e){}
+  if (!ok && navigator.clipboard && window.isSecureContext){ try{ navigator.clipboard.writeText(txt); ok = true; }catch(e){} }
+  const b = document.querySelector('button[onclick="copyFen()"]');
+  if (b){ const t0 = b.dataset.t || b.textContent; b.dataset.t = t0; b.textContent = ok ? 'copiado ✓' : 'não deu — toca na caixa do FEN'; setTimeout(() => b.textContent = t0, 1800); }
+  if (!ok){ const f = document.getElementById('fen'); if (f){ f.value = txt; f.focus(); f.select(); } }
+}
+function flip(){ flipped = !flipped; render(null); }
+
+function viewChanged(){
+  document.body.classList.toggle('relevo',
+    document.getElementById('view').value === 'relevo');
+  bkModoCarrega(); try{ const _t=localStorage.getItem('tc_pref'); const _ts=document.getElementById('tc'); if(_t && [..._ts.options].some(o=>o.value===_t)) _ts.value=_t; tcIcone(); }catch(x){}
+  try{ const _e=localStorage.getItem('elo_pref'); const _s=document.getElementById('elo'); if(_e && [..._s.options].some(o=>o.value===_e)) _s.value=_e; }catch(x){}
+  notaElo();
+  document.body.classList.toggle('pedra',
+    document.getElementById('view').value === 'pedra');
+  document.querySelector('.boardbox').className =
+    'boardbox ' + document.getElementById('mat').value;
+  try{ const _c={'':['#e8ddc8','#8a7a63'],'lisa-verde':['#eeeed2','#769656'],'mat-madeira':['#e6c88a','#683618'],'mat-classic':['#f3efe7','#2a2a2e'],'mat-marmore':['#ead9cf','#7a1d12'],'mat-pedra':['#cfcac0','#59554f']}[document.getElementById('mat').value]||['#e8ddc8','#8a7a63']; const _i=document.querySelectorAll('#matsw i'); _i[0].style.background=_c[0]; _i[1].style.background=_c[1]; }catch(x){}
+  if (st) render(null);   // may run before the first state arrives
+}
+window.addEventListener('resize', () => st && render(null));
+
+viewChanged();
+fetch('/api/state').then(r=>r.json()).then(d=>{ st=d; if(partidaEmCurso()) iniciado=true; render(null); if (partidaEmCurso()){ let _l='w'; try{ _l=localStorage.getItem('lado')==='b'?'b':'w'; }catch(x){} document.getElementById('mode').value='jogar'; document.getElementById('side').value=_l; document.getElementById('auto').checked=true; flipped=(_l==='b'); iniciado=true; document.getElementById('siderow').style.display=''; syncJogo(); atualizaPronto(); render(null); maybeEngine(); } else entraJogar(); try{revAuto();}catch(e){} requestAnimationFrame(()=>requestAnimationFrame(arrancou)); }).catch(()=>arrancou());
+function arrancou(){ const a=document.getElementById('arranque'); if(a){ a.classList.add('fim'); setTimeout(()=>a.remove(),600); } }
+setTimeout(arrancou,4000);
+</script>
+</body>
+</html>

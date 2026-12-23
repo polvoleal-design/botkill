@@ -1,0 +1,5 @@
+engine/build/
+engine/bin/
+.venv/
+__pycache__/
+.DS_Store
