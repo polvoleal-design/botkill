@@ -1,8 +1,8 @@
 # BOTKILL
 
-Motor de xadrez UCI escrito de raiz (C++17, rede NNUE própria) e tabuleiro local para jogar contra ele.
+Motor de xadrez UCI de nível mundial, escrito de raiz (C++17, rede NNUE própria) e tabuleiro local para jogar contra ele.
 
-*A UCI chess engine written from scratch (C++17, own NNUE net) plus a local board to play it. GPL-3.0; see `AVISOS-E-LICENCAS.md`.*
+*A world-class UCI chess engine written from scratch (C++17, own NNUE net) plus a local board to play it. GPL-3.0; see `AVISOS-E-LICENCAS.md`.*
 
 ## Força (V18X contra Stormphrax 8.0.0, jogos pareados, 1 fio)
 
