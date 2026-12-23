@@ -1,11 +1,20 @@
 # BOTKILL
 
 Motor de xadrez UCI escrito de raiz (C++17, rede NNUE própria) e tabuleiro local para jogar contra ele.
-A versão **V18X** empata com o Stormphrax: −0,35 ±9,56 Elo em 1000 jogos a 5+0,05 (V127 E745 D128, 1 fio,
-Hash 16, M2). A margem é grande — dizemos empate, não vitória.
 
-*A UCI chess engine written from scratch (C++17, own NNUE net) plus a local board to play it.
-V18X ties Stormphrax (−0.35 ±9.56 Elo over 1000 games). Licensed GPL-3.0; see `AVISOS-E-LICENCAS.md`.*
+*A UCI chess engine written from scratch (C++17, own NNUE net) plus a local board to play it. GPL-3.0; see `AVISOS-E-LICENCAS.md`.*
+
+## Força (V18X contra Stormphrax 8.0.0, jogos pareados, 1 fio)
+
+| Tempo | Resultado | Jogos |
+|---|---|---|
+| 5+0,05 | −0,35 ±9,56 Elo | 1000 |
+| 10+0,1 | −16 ±12 Elo | 1000 |
+| 120+1 | −30 ±19 Elo | 200 |
+
+A 120+1: contra Reckless −80 ±20, Viridithas −76 ±23, Stockfish 19 −119 ±26 (200 jogos cada). A diferença para o
+Stormphrax cresce com o tempo. Não afirmamos posição em nenhuma lista oficial: não foi medida nas condições dessas listas.
+Elo negativo = a V18X perde. Fonte: `RESULTADOS-CCRL.txt` e relatório da V18X (disponíveis a pedido).
 
 ## O que está aqui
 
